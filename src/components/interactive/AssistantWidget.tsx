@@ -72,20 +72,74 @@ const TOPICS: Record<string, Topic> = {
   carreras: {
     id: 'carreras',
     label: 'Carreras de ingeniería',
-    keywords: ['carrera', 'carreras', 'oferta', 'oferta academica', 'estudiar', 'ingenierias'],
+    keywords: ['carrera', 'carreras', 'oferta', 'oferta academica', 'estudiar', 'ingenierias', 'que carreras'],
     answer:
-      'La facultad ofrece tres carreras: Ingeniería en Tecnologías de la Información, Ingeniería Industrial e Ingeniería Eléctrica. Cada carrera cuenta con malla curricular detallada y perfiles de egreso.',
+      'La facultad ofrece tres carreras en campus Quito: Ingeniería Industrial, Tecnologías de la Información e Ingeniería Eléctrica. Cada una cuenta con su malla curricular detallada.',
     links: [{ label: 'Ver todas las carreras', href: '/carreras' }],
-    followUps: ['ti', 'matriculas'],
+    followUps: ['industrial', 'ti', 'electrica'],
+  },
+  industrial: {
+    id: 'industrial',
+    label: 'Ingeniería Industrial',
+    keywords: [
+      'industrial',
+      'malla industrial',
+      'ingenieria industrial',
+      'malla de industrial',
+      'malla de ingenieria industrial',
+      'leeme la malla de industrial',
+      'leeme la malla curricular de la ingenieria industrial',
+      'procesos',
+      'operaciones',
+      'calidad',
+      'logistica',
+    ],
+    answer:
+      'Resumen de la malla: La carrera de Ingeniería Industrial (9 semestres, presencial y semipresencial) forma en optimización de procesos productivos, gestión de operaciones, logística y seguridad industrial. Sus áreas clave son Lean manufacturing, investigación de operaciones y calidad.',
+    links: [{ label: 'Malla y perfil de Industrial', href: '/carreras/ingenieria-industrial' }],
+    followUps: ['horarios', 'matriculas', 'contacto'],
   },
   ti: {
     id: 'ti',
     label: 'Tecnologías de la Información',
-    keywords: ['ti', 'tecnologias de la informacion', 'sistemas', 'software', 'redes', 'computacion', 'malla ti'],
+    keywords: [
+      'ti',
+      'tecnologias de la informacion',
+      'malla ti',
+      'malla de ti',
+      'malla de tecnologias',
+      'leeme la malla de ti',
+      'leeme la malla curricular de tecnologias de la informacion',
+      'sistemas',
+      'redes',
+      'computacion',
+      'ciberseguridad',
+      'software',
+    ],
     answer:
-      'La carrera de Ingeniería en Tecnologías de la Información forma profesionales en desarrollo de software, ciberseguridad, redes e infraestructuras cloud. Su plan de estudios se organiza en 8 semestres.',
-    links: [{ label: 'Malla y perfil de TI', href: '/carreras/ingenieria-en-tecnologias-de-la-informacion' }],
-    followUps: ['matriculas', 'horarios'],
+      'Resumen de la malla: La carrera de Ingeniería en Tecnologías de la Información (8 semestres, presencial) forma en ciberseguridad, redes de datos, ciencia de datos y desarrollo de software para la infraestructura digital moderna.',
+    links: [{ label: 'Malla y perfil de TI', href: '/carreras/ingenieria-ti' }],
+    followUps: ['horarios', 'matriculas', 'contacto'],
+  },
+  electrica: {
+    id: 'electrica',
+    label: 'Ingeniería Eléctrica',
+    keywords: [
+      'electrica',
+      'malla electrica',
+      'ingenieria electrica',
+      'malla de electrica',
+      'leeme la malla de electrica',
+      'leeme la malla curricular de ingenieria electrica',
+      'potencia',
+      'energia',
+      'redes electricas',
+      'renovables',
+    ],
+    answer:
+      'Resumen de la malla: La carrera de Ingeniería Eléctrica (9 semestres, presencial) se especializa en sistemas de potencia, energías renovables, automatización y redes eléctricas inteligentes.',
+    links: [{ label: 'Malla y perfil de Eléctrica', href: '/carreras/ingenieria-electrica' }],
+    followUps: ['horarios', 'matriculas', 'contacto'],
   },
   contacto: {
     id: 'contacto',
@@ -101,7 +155,7 @@ const TOPICS: Record<string, Topic> = {
   },
 };
 
-const ENTRY_TOPICS = ['carreras', 'matriculas', 'horarios', 'titulacion', 'faltas', 'practicas'];
+const ENTRY_TOPICS = ['carreras', 'industrial', 'ti', 'electrica', 'matriculas', 'horarios', 'titulacion', 'faltas', 'practicas'];
 
 type Message =
   | { kind: 'bot'; text: string; links?: Topic['links'] }

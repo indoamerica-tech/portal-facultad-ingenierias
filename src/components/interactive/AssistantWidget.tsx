@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { MessageCircle, X, Send, Sparkles, ArrowLeft, Bot } from 'lucide-react';
+import { MessageCircle, X, Send, Sparkles, ArrowLeft, Bot, Mic, MicOff } from 'lucide-react';
 
 /* ============================================================
    ASISTENTE INTELIGENTE ACCESIBLE DE LA FACULTAD (NOVEDAD A)
    ------------------------------------------------------------
    - Activación por atajo de teclado global: Alt + A
+   - Entrada multimodal: texto en lenguaje natural y reconocimiento de voz (Web Speech API)
    - Compatible con lector de pantalla (NVDA) mediante aria-live="polite"
-   - Entrada en lenguaje natural con procesamiento semántico
+   - Funcionalidades: consultas directas, resumen de documentos extensos (mallas, reglamentos),
+     y descripción semántica de fotografías de laboratorios y recursos audiovisuales
    - Opciones guiadas accesibles por teclado sin trampas de foco
    ============================================================ */
 
@@ -153,9 +155,75 @@ const TOPICS: Record<string, Topic> = {
     ],
     followUps: ['carreras', 'matriculas'],
   },
+  fotos: {
+    id: 'fotos',
+    label: 'Descripción de fotografías',
+    keywords: [
+      'foto',
+      'fotos',
+      'fotografia',
+      'fotografias',
+      'imagen',
+      'imagenes',
+      'describe las fotos',
+      'describe las fotografias',
+      'instalaciones',
+      'laboratorios',
+      'campus',
+      'como es el campus',
+    ],
+    answer:
+      'Descripción semántica de fotografías: El portal presenta imágenes de los laboratorios especializados del Campus Quito, que incluyen salas de cómputo y redes con servidores y estaciones de trabajo, talleres de simulación y automatización industrial con maquinaria de control y brazos robóticos, y espacios de trabajo colaborativo donde estudiantes y docentes desarrollan proyectos de titulación e innovación.',
+    links: [{ label: 'Conocer más de la facultad', href: '/carreras' }],
+    followUps: ['videos', 'carreras', 'contacto'],
+  },
+  videos: {
+    id: 'videos',
+    label: 'Videos y multimedia',
+    keywords: ['video', 'videos', 'audiovisual', 'multimedia', 'recorrido', 'recorrido virtual', 'describe los videos'],
+    answer:
+      'Contenido audiovisual: La facultad dispone de cápsulas informativas y testimonios estudiantiles en formato accesible, describiendo las experiencias en proyectos de vinculación comunitaria, ferias de innovación tecnológica INGENIAX y demostraciones prácticas en los laboratorios de simulación.',
+    links: [{ label: 'Ver carreras y proyectos', href: '/carreras' }],
+    followUps: ['fotos', 'carreras'],
+  },
+  documentos: {
+    id: 'documentos',
+    label: 'Resumen de documentos',
+    keywords: [
+      'documento',
+      'documentos',
+      'reglamento',
+      'reglamentos',
+      'normativa',
+      'manual',
+      'guia',
+      'resumen de documentos',
+      'leeme el reglamento',
+      'resumen',
+    ],
+    answer:
+      'Resumen documental: Puedes solicitarme el resumen estructurado de cualquier documento de la facultad: mallas curriculares de las 3 carreras, el reglamento de régimen académico, el instructivo de titulación de grado o la normativa de justificación de inasistencias en 72 horas.',
+    links: [
+      { label: 'Trámites y Reglamentos', href: '/tramites' },
+      { label: 'Oferta de Carreras', href: '/carreras' },
+    ],
+    followUps: ['titulacion', 'faltas', 'industrial'],
+  },
 };
 
-const ENTRY_TOPICS = ['carreras', 'industrial', 'ti', 'electrica', 'matriculas', 'horarios', 'titulacion', 'faltas', 'practicas'];
+const ENTRY_TOPICS = [
+  'carreras',
+  'industrial',
+  'ti',
+  'electrica',
+  'fotos',
+  'documentos',
+  'matriculas',
+  'horarios',
+  'titulacion',
+  'faltas',
+  'practicas',
+];
 
 type Message =
   | { kind: 'bot'; text: string; links?: Topic['links'] }
@@ -174,6 +242,56 @@ export default function AssistantWidget() {
   const [nudge, setNudge] = useState(false);
   const [inputText, setInputText] = useState('');
   const [liveAnnouncement, setLiveAnnouncement] = useState('');
+  const [listening, setListening] = useState(false);
+  const recognitionRef = useRef<any>(null);
+
+  const toggleListening = () => {
+    const SpeechRec =
+      typeof window !== 'undefined'
+        ? (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
+        : null;
+
+    if (!SpeechRec) {
+      setLiveAnnouncement('El dictado por voz no está soportado en este navegador. Puedes escribir tu consulta.');
+      return;
+    }
+
+    if (listening) {
+      recognitionRef.current?.stop();
+      setListening(false);
+      setLiveAnnouncement('Dictado por voz detenido.');
+      return;
+    }
+
+    try {
+      const rec = new SpeechRec();
+      rec.lang = 'es-EC';
+      rec.continuous = false;
+      rec.interimResults = false;
+      recognitionRef.current = rec;
+
+      rec.onstart = () => {
+        setListening(true);
+        setLiveAnnouncement('Micrófono activo. Di tu consulta ahora.');
+      };
+
+      rec.onresult = (e: any) => {
+        const transcript = e.results[0][0].transcript;
+        setListening(false);
+        handleQuery(transcript);
+      };
+
+      rec.onerror = () => {
+        setListening(false);
+        setLiveAnnouncement('No se detectó audio o se agotó el tiempo. Inténtalo de nuevo.');
+      };
+
+      rec.onend = () => setListening(false);
+      rec.start();
+    } catch {
+      setListening(false);
+    }
+  };
 
   const reduce = useReducedMotion();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -511,6 +629,26 @@ export default function AssistantWidget() {
                   outline: 'none',
                 }}
               />
+              <button
+                type="button"
+                onClick={toggleListening}
+                aria-label={listening ? 'Detener dictado por voz' : 'Dictar consulta por voz'}
+                title={listening ? 'Detener dictado' : 'Dictar por voz'}
+                style={{
+                  display: 'grid',
+                  placeItems: 'center',
+                  width: '32px',
+                  height: '32px',
+                  borderRadius: 'var(--radius-full)',
+                  background: listening ? '#e53e3e' : 'var(--surface-input, rgba(255,255,255,0.12))',
+                  color: listening ? '#fff' : 'inherit',
+                  border: '1px solid var(--border-color)',
+                  cursor: 'pointer',
+                  flexShrink: 0,
+                }}
+              >
+                {listening ? <MicOff size={15} /> : <Mic size={15} />}
+              </button>
               <button
                 type="submit"
                 aria-label="Enviar pregunta"

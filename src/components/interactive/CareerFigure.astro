@@ -3,11 +3,11 @@
  * Figura 3D animada de una carrera (src/scripts/figuras3d.ts). three.js se descarga
  * solo cuando la figura está por entrar en pantalla. Gira suavemente con el puntero.
  */
-interface Props { slug: string; label: string }
-const { slug, label } = Astro.props;
+interface Props { slug: string; label?: string }
+const { slug } = Astro.props;
 ---
 
-<figure class="career-figure" data-career-figure={slug} role="img" aria-label={label}></figure>
+<figure class="career-figure" data-career-figure={slug} aria-hidden="true"></figure>
 
 <script>
   let desmontar: Array<() => void> = [];

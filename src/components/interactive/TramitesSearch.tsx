@@ -78,7 +78,7 @@ export default function TramitesSearch() {
                 </div>
                 <span className="category-badge">{item.categoria}</span>
               </div>
-              <h3>{item.nombre}</h3>
+              <h2>{item.nombre}</h2>
               <p>{item.descripcion}</p>
               <div className="card-link">
                 <span>Ver trámite</span>
@@ -154,14 +154,14 @@ export default function TramitesSearch() {
 
         .filter-btn:hover {
           border-color: var(--accent);
-          color: var(--color-orange-500);
+          color: var(--accent-text, #9a3412);
           transform: translateY(-1px);
         }
 
         .filter-btn.active {
-          background: var(--color-orange-500);
-          border-color: var(--accent);
-          color: white;
+          background: #b44300;
+          border-color: #9a3412;
+          color: #ffffff;
           box-shadow: var(--shadow-orange-glow);
         }
 
@@ -246,7 +246,7 @@ export default function TramitesSearch() {
           letter-spacing: 0.05em;
         }
 
-        .tramite-search-card h3 {
+        .tramite-search-card h2 {
           margin: 0;
           font-size: var(--text-lg);
           color: var(--text-primary);
@@ -266,7 +266,7 @@ export default function TramitesSearch() {
           gap: var(--space-2);
           font-size: var(--text-sm);
           font-weight: 600;
-          color: var(--color-orange-500);
+          color: var(--accent-text, #9a3412);
           margin-top: var(--space-2);
         }
 

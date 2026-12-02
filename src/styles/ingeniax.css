@@ -16,13 +16,13 @@
 :root {
   /* Paleta INGENIAX */
   --ix-ink: #2b1a47;          /* texto principal */
-  --ix-ink-2: #62557d;        /* texto secundario */
-  --ix-ink-3: #8a7fa3;
+  --ix-ink-2: #52456b;        /* texto secundario (alto contraste WCAG AA/AAA) */
+  --ix-ink-3: #584e70;        /* texto auxiliar (7.78:1 sobre #fff · WCAG AAA) */
   --ix-lavanda: #f7f3fc;      /* fondo */
   --ix-lavanda-2: #efe3fb;
   --ix-durazno: #ffe6d6;
   --ix-naranja: #f68d52;      /* botón */
-  --ix-naranja-fuerte: #d9590c;
+  --ix-naranja-fuerte: #9a3412; /* acento textual accesible (7.32:1 sobre #fff · 6.07:1 sobre #ffe6d6) */
   --ix-morado: #3c235f;
   --ix-morado-medio: #8a4fb8;
   --ix-linea: rgba(60, 35, 95, 0.13);

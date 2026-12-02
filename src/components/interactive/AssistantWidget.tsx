@@ -1,241 +1,53 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { MessageCircle, X, Send, Sparkles, ArrowLeft, Bot, Mic, MicOff } from 'lucide-react';
+import {
+  MessageCircle,
+  X,
+  Send,
+  Sparkles,
+  ArrowLeft,
+  Bot,
+  Mic,
+  MicOff,
+  Volume2,
+  VolumeX,
+  AudioLines,
+  Square,
+} from 'lucide-react';
+import {
+  ENTRY_TOPICS,
+  TOPICS,
+  VOICE_QUICK_TOPICS,
+  resolveHybridQuery,
+  type AssistantLink,
+} from '../../data/assistantKnowledge';
 
-/* ============================================================
-   ASISTENTE INTELIGENTE ACCESIBLE DE LA FACULTAD (NOVEDAD A)
-   ------------------------------------------------------------
-   - Activación por atajo de teclado global: Alt + A
-   - Entrada multimodal: texto en lenguaje natural y reconocimiento de voz (Web Speech API)
-   - Compatible con lector de pantalla (NVDA) mediante aria-live="polite"
-   - Funcionalidades: consultas directas, resumen de documentos extensos (mallas, reglamentos),
-     y descripción semántica de fotografías de laboratorios y recursos audiovisuales
-   - Opciones guiadas accesibles por teclado sin trampas de foco
-   ============================================================ */
-
-interface Topic {
-  id: string;
-  label: string;
-  keywords: string[];
-  answer: string;
-  links?: { label: string; href: string }[];
-  followUps?: string[];
-}
-
-const TOPICS: Record<string, Topic> = {
-  matriculas: {
-    id: 'matriculas',
-    label: '¿Cómo me matriculo?',
-    keywords: ['matricula', 'matricularme', 'ordinaria', 'extraordinaria', 'pago', 'costo', 'inscripcion', 'arancel'],
-    answer:
-      'Las matrículas ordinarias van hasta el 8 de agosto. Las extraordinarias, del 10 al 24 de agosto con un recargo del 10%. Necesitas estar al día en pagos y no tener novedades académicas pendientes.',
-    links: [{ label: 'Proceso de matrícula', href: '/tramites/matriculas' }],
-    followUps: ['horarios', 'faltas'],
-  },
-  horarios: {
-    id: 'horarios',
-    label: 'Consultar mi horario',
-    keywords: ['horario', 'clases', 'aulas', 'paralelo', 'cruce', 'materias'],
-    answer:
-      'Los horarios se publican por carrera, nivel y paralelo al inicio de cada periodo académico. Si encuentras un cruce de asignaturas, puedes solicitar el ajuste antes del cierre de matrículas.',
-    links: [{ label: 'Horarios académicos', href: '/tramites/horarios' }],
-    followUps: ['matriculas', 'contacto'],
-  },
-  titulacion: {
-    id: 'titulacion',
-    label: 'Quiero titularme',
-    keywords: ['titulacion', 'grado', 'titularme', 'complexivo', 'tesis', 'integracion curricular', 'articulo cientifico'],
-    answer:
-      'Existen tres modalidades de titulación: Trabajo de Integración Curricular, Examen Complexivo y Artículo Científico. El proceso dura aproximadamente un periodo académico desde su registro.',
-    links: [{ label: 'Trámite de titulación', href: '/tramites/titulacion' }],
-    followUps: ['practicas', 'contacto'],
-  },
-  faltas: {
-    id: 'faltas',
-    label: 'Justificar una falta',
-    keywords: ['falta', 'justificar', 'inasistencia', 'medico', 'permiso', 'certificado', '72 horas'],
-    answer:
-      'Dispones de 72 horas hábiles desde la inasistencia para presentar la justificación junto al documento de respaldo (certificado médico o calamidad). Se ingresa mediante solicitud oficial.',
-    links: [{ label: 'Justificación de faltas', href: '/tramites/justificacion-faltas' }],
-    followUps: ['matriculas', 'contacto'],
-  },
-  practicas: {
-    id: 'practicas',
-    label: 'Prácticas y vinculación',
-    keywords: ['practicas', 'pasantias', 'vinculacion', 'horas', 'convenio', 'comunitario', 'sociedad', '240 horas'],
-    answer:
-      'Se requieren 240 horas de prácticas preprofesionales y 160 horas de vinculación con la sociedad en instituciones u organizaciones con convenio vigente, avaladas con informe final.',
-    links: [
-      { label: 'Prácticas preprofesionales', href: '/tramites/practicas' },
-      { label: 'Vinculación comunitaria', href: '/tramites/vinculacion' },
-    ],
-    followUps: ['titulacion', 'contacto'],
-  },
-  carreras: {
-    id: 'carreras',
-    label: 'Carreras de ingeniería',
-    keywords: ['carrera', 'carreras', 'oferta', 'oferta academica', 'estudiar', 'ingenierias', 'que carreras'],
-    answer:
-      'La facultad ofrece tres carreras en campus Quito: Ingeniería Industrial, Tecnologías de la Información e Ingeniería Eléctrica. Cada una cuenta con su malla curricular detallada.',
-    links: [{ label: 'Ver todas las carreras', href: '/carreras' }],
-    followUps: ['industrial', 'ti', 'electrica'],
-  },
-  industrial: {
-    id: 'industrial',
-    label: 'Ingeniería Industrial',
-    keywords: [
-      'industrial',
-      'malla industrial',
-      'ingenieria industrial',
-      'malla de industrial',
-      'malla de ingenieria industrial',
-      'leeme la malla de industrial',
-      'leeme la malla curricular de la ingenieria industrial',
-      'procesos',
-      'operaciones',
-      'calidad',
-      'logistica',
-    ],
-    answer:
-      'Resumen de la malla: La carrera de Ingeniería Industrial (9 semestres, presencial y semipresencial) forma en optimización de procesos productivos, gestión de operaciones, logística y seguridad industrial. Sus áreas clave son Lean manufacturing, investigación de operaciones y calidad.',
-    links: [{ label: 'Malla y perfil de Industrial', href: '/carreras/ingenieria-industrial' }],
-    followUps: ['horarios', 'matriculas', 'contacto'],
-  },
-  ti: {
-    id: 'ti',
-    label: 'Tecnologías de la Información',
-    keywords: [
-      'ti',
-      'tecnologias de la informacion',
-      'malla ti',
-      'malla de ti',
-      'malla de tecnologias',
-      'leeme la malla de ti',
-      'leeme la malla curricular de tecnologias de la informacion',
-      'sistemas',
-      'redes',
-      'computacion',
-      'ciberseguridad',
-      'software',
-    ],
-    answer:
-      'Resumen de la malla: La carrera de Ingeniería en Tecnologías de la Información (8 semestres, presencial) forma en ciberseguridad, redes de datos, ciencia de datos y desarrollo de software para la infraestructura digital moderna.',
-    links: [{ label: 'Malla y perfil de TI', href: '/carreras/ingenieria-ti' }],
-    followUps: ['horarios', 'matriculas', 'contacto'],
-  },
-  electrica: {
-    id: 'electrica',
-    label: 'Ingeniería Eléctrica',
-    keywords: [
-      'electrica',
-      'malla electrica',
-      'ingenieria electrica',
-      'malla de electrica',
-      'leeme la malla de electrica',
-      'leeme la malla curricular de ingenieria electrica',
-      'potencia',
-      'energia',
-      'redes electricas',
-      'renovables',
-    ],
-    answer:
-      'Resumen de la malla: La carrera de Ingeniería Eléctrica (9 semestres, presencial) se especializa en sistemas de potencia, energías renovables, automatización y redes eléctricas inteligentes.',
-    links: [{ label: 'Malla y perfil de Eléctrica', href: '/carreras/ingenieria-electrica' }],
-    followUps: ['horarios', 'matriculas', 'contacto'],
-  },
-  contacto: {
-    id: 'contacto',
-    label: 'Contacto y atención',
-    keywords: ['contacto', 'telefono', 'correo', 'ubicacion', 'secretaria', 'campus', 'quito', 'atencion'],
-    answer:
-      'Puedes contactar a la facultad escribiendo a ingenierias@uti.edu.ec o llamando al teléfono (02) 382 6970 (Campus Quito). Horario de atención: lunes a viernes de 08:00 a 17:00.',
-    links: [
-      { label: 'Enviar correo', href: 'mailto:ingenierias@uti.edu.ec' },
-      { label: 'Preguntas frecuentes (FAQ)', href: '/faq' },
-    ],
-    followUps: ['carreras', 'matriculas'],
-  },
-  fotos: {
-    id: 'fotos',
-    label: 'Descripción de fotografías',
-    keywords: [
-      'foto',
-      'fotos',
-      'fotografia',
-      'fotografias',
-      'imagen',
-      'imagenes',
-      'describe las fotos',
-      'describe las fotografias',
-      'instalaciones',
-      'laboratorios',
-      'campus',
-      'como es el campus',
-    ],
-    answer:
-      'Descripción semántica de fotografías: El portal presenta imágenes de los laboratorios especializados del Campus Quito, que incluyen salas de cómputo y redes con servidores y estaciones de trabajo, talleres de simulación y automatización industrial con maquinaria de control y brazos robóticos, y espacios de trabajo colaborativo donde estudiantes y docentes desarrollan proyectos de titulación e innovación.',
-    links: [{ label: 'Conocer más de la facultad', href: '/carreras' }],
-    followUps: ['videos', 'carreras', 'contacto'],
-  },
-  videos: {
-    id: 'videos',
-    label: 'Videos y multimedia',
-    keywords: ['video', 'videos', 'audiovisual', 'multimedia', 'recorrido', 'recorrido virtual', 'describe los videos'],
-    answer:
-      'Contenido audiovisual: La facultad dispone de cápsulas informativas y testimonios estudiantiles en formato accesible, describiendo las experiencias en proyectos de vinculación comunitaria, ferias de innovación tecnológica INGENIAX y demostraciones prácticas en los laboratorios de simulación.',
-    links: [{ label: 'Ver carreras y proyectos', href: '/carreras' }],
-    followUps: ['fotos', 'carreras'],
-  },
-  documentos: {
-    id: 'documentos',
-    label: 'Resumen de documentos',
-    keywords: [
-      'documento',
-      'documentos',
-      'reglamento',
-      'reglamentos',
-      'normativa',
-      'manual',
-      'guia',
-      'resumen de documentos',
-      'leeme el reglamento',
-      'resumen',
-    ],
-    answer:
-      'Resumen documental: Puedes solicitarme el resumen estructurado de cualquier documento de la facultad: mallas curriculares de las 3 carreras, el reglamento de régimen académico, el instructivo de titulación de grado o la normativa de justificación de inasistencias en 72 horas.',
-    links: [
-      { label: 'Trámites y Reglamentos', href: '/tramites' },
-      { label: 'Oferta de Carreras', href: '/carreras' },
-    ],
-    followUps: ['titulacion', 'faltas', 'industrial'],
-  },
-};
-
-const ENTRY_TOPICS = [
-  'carreras',
-  'industrial',
-  'ti',
-  'electrica',
-  'fotos',
-  'documentos',
-  'matriculas',
-  'horarios',
-  'titulacion',
-  'faltas',
-  'practicas',
-];
+/* ============================================================================
+   ASISTENTE DE NAVEGACIÓN ACCESIBLE CON IA MULTIMODAL (CAPA 3)
+   ----------------------------------------------------------------------------
+   - Atajos globales de teclado:
+     · Alt + A : Abrir / cerrar el asistente
+     · Alt + V : Abrir directamente en Modo Voz (estilo ChatGPT Voice)
+     · Escape  : Detener voz, cerrar y devolver el foco al botón activador
+   - Arquitectura Híbrida: Nivel 1 (Local Determinista, 0 ms, $0, fallback)
+     + Nivel 2 (Proxy Serverless LLM + RAG ligero sobre site.ts, T <= 0.2)
+   - Salida dual accesible: región aria-live="polite" (NVDA) + síntesis de voz
+   ============================================================================ */
 
 type Message =
-  | { kind: 'bot'; text: string; links?: Topic['links'] }
+  | { kind: 'bot'; text: string; links?: AssistantLink[]; engine?: string }
   | { kind: 'user'; text: string };
+
+type Mode = 'chat' | 'voice';
 
 const GREETING: Message = {
   kind: 'bot',
-  text: '¡Hola! Soy el Asistente Accesible de la Facultad de Ingenierías. Puedes elegir una opción rápida o escribir tu consulta en lenguaje natural (Atajo rápido: Alt + A).',
+  text: '¡Hola! Soy el Asistente Accesible de la Facultad de Ingenierías. Puedes escribir tu duda, usar los botones rápidos o activar el Modo Voz (Alt + V).',
 };
 
 export default function AssistantWidget() {
   const [open, setOpen] = useState(false);
+  const [mode, setMode] = useState<Mode>('chat');
   const [messages, setMessages] = useState<Message[]>([GREETING]);
   const [options, setOptions] = useState<string[]>(ENTRY_TOPICS);
   const [typing, setTyping] = useState(false);
@@ -243,86 +55,91 @@ export default function AssistantWidget() {
   const [inputText, setInputText] = useState('');
   const [liveAnnouncement, setLiveAnnouncement] = useState('');
   const [listening, setListening] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const [autoSpeak, setAutoSpeak] = useState(true);
+  const [voiceTranscript, setVoiceTranscript] = useState(
+    'Pulsa el orbe o elige un comando rápido para escuchar la respuesta oficial en voz alta.'
+  );
+
   const recognitionRef = useRef<any>(null);
-
-  const toggleListening = () => {
-    const SpeechRec =
-      typeof window !== 'undefined'
-        ? (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
-        : null;
-
-    if (!SpeechRec) {
-      setLiveAnnouncement('El dictado por voz no está soportado en este navegador. Puedes escribir tu consulta.');
-      return;
-    }
-
-    if (listening) {
-      recognitionRef.current?.stop();
-      setListening(false);
-      setLiveAnnouncement('Dictado por voz detenido.');
-      return;
-    }
-
-    try {
-      const rec = new SpeechRec();
-      rec.lang = 'es-EC';
-      rec.continuous = false;
-      rec.interimResults = false;
-      recognitionRef.current = rec;
-
-      rec.onstart = () => {
-        setListening(true);
-        setLiveAnnouncement('Micrófono activo. Di tu consulta ahora.');
-      };
-
-      rec.onresult = (e: any) => {
-        const transcript = e.results[0][0].transcript;
-        setListening(false);
-        handleQuery(transcript);
-      };
-
-      rec.onerror = () => {
-        setListening(false);
-        setLiveAnnouncement('No se detectó audio o se agotó el tiempo. Inténtalo de nuevo.');
-      };
-
-      rec.onend = () => setListening(false);
-      rec.start();
-    } catch {
-      setListening(false);
-    }
-  };
-
   const reduce = useReducedMotion();
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const orbRef = useRef<HTMLButtonElement>(null);
   const fabRef = useRef<HTMLButtonElement>(null);
   const timers = useRef<number[]>([]);
 
-  // Limpieza de timers al desmontar
+  const stopSpeech = () => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setSpeaking(false);
+  };
+
+  const stopListening = () => {
+    try {
+      recognitionRef.current?.stop();
+    } catch {
+      /* noop */
+    }
+    setListening(false);
+  };
+
+  const speakResponse = (text: string) => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    const voices = window.speechSynthesis.getVoices();
+    const esVoice =
+      voices.find((v) => /es-EC|es-ES|es-MX|es-US|es-419/i.test(v.lang)) ||
+      voices.find((v) => v.lang?.toLowerCase().startsWith('es'));
+    if (esVoice) utter.voice = esVoice;
+    utter.lang = esVoice?.lang || 'es-EC';
+    utter.rate = 1.03;
+    utter.pitch = 1.02;
+    utter.onstart = () => setSpeaking(true);
+    utter.onend = () => setSpeaking(false);
+    utter.onerror = () => setSpeaking(false);
+    window.speechSynthesis.speak(utter);
+  };
+
   useEffect(
     () => () => {
       timers.current.forEach(clearTimeout);
+      stopSpeech();
+      stopListening();
     },
     []
   );
 
-  // Atajo de teclado global: Alt + A
+  // Atajos globales: Alt + A (Asistente), Alt + V (Modo Voz directo), Escape (Cerrar)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.altKey && (e.key === 'a' || e.key === 'A')) {
         e.preventDefault();
+        setNudge(false);
         setOpen((prev) => {
           const next = !prev;
-          if (next) {
-            setLiveAnnouncement('Asistente accesible abierto. Escribe tu consulta o presiona Escape para cerrar.');
-          } else {
+          if (!next) {
+            stopSpeech();
+            stopListening();
             setLiveAnnouncement('Asistente cerrado.');
+          } else {
+            setLiveAnnouncement('Asistente accesible abierto. Escribe, pulsa Alt más V para modo voz o Escape para cerrar.');
           }
           return next;
         });
+      } else if (e.altKey && (e.key === 'v' || e.key === 'V')) {
+        e.preventDefault();
+        setNudge(false);
+        setOpen(true);
+        setMode('voice');
+        setAutoSpeak(true);
+        setLiveAnnouncement('Modo voz accesible activado. Pulsa el orbe para dictar tu consulta o elige un comando rápido.');
       } else if (e.key === 'Escape' && open) {
         e.preventDefault();
+        stopSpeech();
+        stopListening();
         setOpen(false);
         setLiveAnnouncement('Asistente cerrado.');
         fabRef.current?.focus();
@@ -333,15 +150,18 @@ export default function AssistantWidget() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [open]);
 
-  // Enfocar el input cuando se abre el asistente
+  // Enfocar control principal al abrir o cambiar de modo
   useEffect(() => {
-    if (open) {
-      const t = window.setTimeout(() => {
+    if (!open) return;
+    const t = window.setTimeout(() => {
+      if (mode === 'voice') {
+        orbRef.current?.focus();
+      } else {
         inputRef.current?.focus();
-      }, 100);
-      timers.current.push(t);
-    }
-  }, [open]);
+      }
+    }, 110);
+    timers.current.push(t);
+  }, [open, mode]);
 
   // Nudge sutil tras 6 segundos
   useEffect(() => {
@@ -351,96 +171,130 @@ export default function AssistantWidget() {
     return () => clearTimeout(t);
   }, [open]);
 
-  // Auto-scroll
+  // Auto-scroll en modo chat
   useEffect(() => {
     const el = scrollRef.current;
     if (el) el.scrollTo({ top: el.scrollHeight, behavior: reduce ? 'auto' : 'smooth' });
-  }, [messages, typing, reduce]);
+  }, [messages, typing, reduce, mode]);
 
-  const respondWithTopic = (topic: Topic) => {
+  const handleQuery = async (rawQuery: string, forceSpeak = false) => {
+    const clean = rawQuery.trim();
+    if (!clean) return;
+
+    stopSpeech();
+    setMessages((m) => [...m, { kind: 'user', text: clean }]);
+    setInputText('');
+    setOptions([]);
     setTyping(true);
-    const t = window.setTimeout(
-      () => {
-        setTyping(false);
-        setMessages((m) => [...m, { kind: 'bot', text: topic.answer, links: topic.links }]);
-        setOptions(topic.followUps ?? ENTRY_TOPICS);
-        setLiveAnnouncement(`Respuesta del asistente: ${topic.answer}`);
-      },
-      reduce ? 0 : 400
-    );
+    setVoiceTranscript(`Consultando: «${clean}»...`);
+
+    const response = await resolveHybridQuery(clean);
+    const delay = reduce ? 0 : 280;
+
+    const t = window.setTimeout(() => {
+      setTyping(false);
+      setMessages((m) => [
+        ...m,
+        { kind: 'bot', text: response.text, links: response.links, engine: response.engine },
+      ]);
+      setOptions(response.followUps ?? ENTRY_TOPICS);
+      setVoiceTranscript(response.text);
+      setLiveAnnouncement(`Respuesta del asistente: ${response.text}`);
+
+      if (forceSpeak || mode === 'voice' || autoSpeak) {
+        speakResponse(response.text);
+      }
+    }, delay);
     timers.current.push(t);
   };
 
-  const ask = (topicId: string) => {
+  const askTopic = (topicId: string, speakNow = false) => {
     const topic = TOPICS[topicId];
     if (!topic) return;
-
-    setMessages((m) => [...m, { kind: 'user', text: topic.label }]);
-    setOptions([]);
-    respondWithTopic(topic);
+    void handleQuery(speakNow ? topic.voicePrompt : topic.label, speakNow);
   };
 
-  // Procesamiento semántico en lenguaje natural
-  const handleQuery = (query: string) => {
-    const clean = query.trim().toLowerCase();
-    if (!clean) return;
+  const toggleListening = () => {
+    const SpeechRec =
+      typeof window !== 'undefined'
+        ? (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
+        : null;
 
-    setMessages((m) => [...m, { kind: 'user', text: query }]);
-    setInputText('');
-    setOptions([]);
+    if (!SpeechRec) {
+      const msg = 'El dictado por micrófono no está disponible en este navegador. Usa los comandos rápidos o escribe tu consulta.';
+      setVoiceTranscript(msg);
+      setLiveAnnouncement(msg);
+      return;
+    }
 
-    // Búsqueda de coincidencia en tópicos
-    const match = Object.values(TOPICS).find((topic) =>
-      topic.keywords.some((kw) => clean.includes(kw)) || clean.includes(topic.id)
-    );
+    if (listening) {
+      stopListening();
+      setLiveAnnouncement('Dictado por voz detenido.');
+      return;
+    }
 
-    if (match) {
-      respondWithTopic(match);
-    } else {
-      setTyping(true);
-      const t = window.setTimeout(
-        () => {
-          setTyping(false);
-          const fallbackText =
-            'No encontré información exacta para tu consulta, pero puedes consultar las secciones de Mallas Curriculares o Trámites Estudiantiles, o comunicarte con secretaría.';
-          setMessages((m) => [
-            ...m,
-            {
-              kind: 'bot',
-              text: fallbackText,
-              links: [
-                { label: 'Explorar Carreras', href: '/carreras' },
-                { label: 'Trámites Estudiantiles', href: '/tramites' },
-                { label: 'Preguntas Frecuentes', href: '/faq' },
-              ],
-            },
-          ]);
-          setOptions(ENTRY_TOPICS);
-          setLiveAnnouncement(`Respuesta del asistente: ${fallbackText}`);
-        },
-        reduce ? 0 : 400
-      );
-      timers.current.push(t);
+    stopSpeech();
+    try {
+      const rec = new SpeechRec();
+      rec.lang = 'es-EC';
+      rec.continuous = false;
+      rec.interimResults = false;
+      recognitionRef.current = rec;
+
+      rec.onstart = () => {
+        setListening(true);
+        setVoiceTranscript('Escuchando tu voz... pregunta sobre mallas, horarios, fotos o trámites.');
+        setLiveAnnouncement('Micrófono activo. Di tu consulta ahora.');
+      };
+
+      rec.onresult = (e: any) => {
+        const transcript = e.results?.[0]?.[0]?.transcript || '';
+        setListening(false);
+        if (transcript) {
+          void handleQuery(transcript, true);
+        }
+      };
+
+      rec.onerror = () => {
+        setListening(false);
+        const errMsg = 'No se detectó audio. Inténtalo de nuevo o elige un comando rápido.';
+        setVoiceTranscript(errMsg);
+        setLiveAnnouncement(errMsg);
+      };
+
+      rec.onend = () => setListening(false);
+      rec.start();
+    } catch {
+      setListening(false);
     }
   };
 
   const reset = () => {
+    stopSpeech();
+    stopListening();
     setMessages([GREETING]);
     setOptions(ENTRY_TOPICS);
     setTyping(false);
+    setVoiceTranscript('Conversación reiniciada. Pulsa el orbe para hablar o elige un comando.');
     setLiveAnnouncement('Conversación reiniciada.');
   };
 
-  const toggle = () => {
+  const toggleOpen = () => {
     setNudge(false);
-    setOpen((o) => {
-      const next = !o;
-      if (next) {
+    setOpen((prev) => {
+      const next = !prev;
+      if (!next) {
+        stopSpeech();
+        stopListening();
+        setLiveAnnouncement('Asistente cerrado.');
+      } else {
         setLiveAnnouncement('Asistente accesible abierto.');
       }
       return next;
     });
   };
+
+  const lastBotLinks = [...messages].reverse().find((m) => m.kind === 'bot' && m.links)?.links;
 
   return (
     <>
@@ -449,12 +303,12 @@ export default function AssistantWidget() {
         {liveAnnouncement}
       </div>
 
-      {/* Botón flotante activador con indicador de atajo */}
+      {/* Botón flotante activador */}
       <motion.button
         ref={fabRef}
         className="assistant-fab"
-        onClick={toggle}
-        aria-label={open ? 'Cerrar asistente inteligente (Alt+A)' : 'Abrir asistente inteligente con IA (Atajo: Alt+A)'}
+        onClick={toggleOpen}
+        aria-label={open ? 'Cerrar asistente inteligente (Alt+A)' : 'Abrir asistente inteligente con IA (Alt+A o Alt+V para modo voz)'}
         aria-expanded={open}
         initial={false}
         whileHover={reduce ? undefined : { scale: 1.06 }}
@@ -487,7 +341,7 @@ export default function AssistantWidget() {
             transition={{ type: 'spring', stiffness: 320, damping: 24 }}
           >
             <Sparkles size={14} aria-hidden="true" />
-            <span>Asistente con IA (Alt+A)</span>
+            <span>Asistente IA · Alt+A / Voz Alt+V</span>
             <button onClick={() => setNudge(false)} aria-label="Descartar aviso">
               <X size={13} />
             </button>
@@ -499,10 +353,10 @@ export default function AssistantWidget() {
       <AnimatePresence>
         {open && (
           <motion.div
-            className="assistant"
+            className={`assistant ${mode === 'voice' ? 'assistant--voice' : ''}`}
             role="dialog"
             aria-modal="false"
-            aria-label="Asistente Inteligente de la Facultad de Ingenierías"
+            aria-label="Asistente Inteligente Accesible de la Facultad de Ingenierías"
             initial={{ opacity: 0, y: 24, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 16, scale: 0.97 }}
@@ -512,16 +366,53 @@ export default function AssistantWidget() {
           >
             <header className="assistant__head">
               <span className="assistant__avatar" aria-hidden="true">
-                <Bot size={18} />
+                {mode === 'voice' ? <AudioLines size={18} /> : <Bot size={18} />}
               </span>
               <div className="assistant__id">
                 <strong>Asistente IA Accesible</strong>
                 <span className="assistant__status">
-                  <i className="live-dot" /> Atajo: Alt + A
+                  <i className="live-dot" /> {mode === 'voice' ? 'Modo Voz (Alt+V)' : 'Atajo: Alt+A'}
                 </span>
               </div>
+
+              {/* Botón alternar Modo Voz / Modo Chat */}
+              <button
+                type="button"
+                className="assistant__mode-btn"
+                onClick={() => {
+                  const nextMode: Mode = mode === 'chat' ? 'voice' : 'chat';
+                  setMode(nextMode);
+                  setLiveAnnouncement(
+                    nextMode === 'voice'
+                      ? 'Cambiado a modo voz directa.'
+                      : 'Cambiado a modo chat de texto.'
+                  );
+                }}
+                aria-label={mode === 'chat' ? 'Cambiar a modo voz directa' : 'Cambiar a modo chat de texto'}
+                title={mode === 'chat' ? 'Activar Modo Voz (Alt+V)' : 'Volver a Modo Chat'}
+              >
+                {mode === 'chat' ? <AudioLines size={14} /> : <MessageCircle size={14} />}
+                <span>{mode === 'chat' ? 'Voz' : 'Chat'}</span>
+              </button>
+
+              {/* Silenciar / activar lectura hablada */}
+              <button
+                type="button"
+                className="assistant__reset"
+                onClick={() => {
+                  if (speaking) stopSpeech();
+                  setAutoSpeak((v) => !v);
+                }}
+                aria-label={autoSpeak ? 'Desactivar lectura por voz automática' : 'Activar lectura por voz automática'}
+                aria-pressed={autoSpeak}
+                title={autoSpeak ? 'Voz activada (clic para silenciar)' : 'Voz silenciada'}
+              >
+                {autoSpeak ? <Volume2 size={15} /> : <VolumeX size={15} />}
+              </button>
+
               {messages.length > 1 && (
                 <button
+                  type="button"
                   className="assistant__reset"
                   onClick={reset}
                   aria-label="Reiniciar conversación"
@@ -530,9 +421,15 @@ export default function AssistantWidget() {
                   <ArrowLeft size={15} />
                 </button>
               )}
+
               <button
+                type="button"
                 className="assistant__reset"
-                onClick={() => setOpen(false)}
+                onClick={() => {
+                  stopSpeech();
+                  stopListening();
+                  setOpen(false);
+                }}
                 aria-label="Cerrar asistente"
                 title="Cerrar asistente (Escape)"
               >
@@ -540,144 +437,428 @@ export default function AssistantWidget() {
               </button>
             </header>
 
-            <div className="assistant__body" ref={scrollRef} tabIndex={0} aria-label="Historial de mensajes">
-              {messages.map((m, i) => (
-                <motion.div
-                  key={i}
-                  className={`bubble bubble--${m.kind}`}
-                  initial={reduce ? false : { opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.25 }}
+            {mode === 'voice' ? (
+              /* ==================== MODO VOZ ESTILO CHATGPT VOICE ==================== */
+              <div className="assistant-voice-stage">
+                <button
+                  ref={orbRef}
+                  type="button"
+                  className={`voice-orb-btn ${listening ? 'is-listening' : ''} ${speaking ? 'is-speaking' : ''}`}
+                  onClick={toggleListening}
+                  aria-label={
+                    listening
+                      ? 'Detener micrófono'
+                      : 'Pulsar para hablar por micrófono con el asistente'
+                  }
                 >
-                  <p>{m.text}</p>
-                  {m.kind === 'bot' && m.links && (
-                    <div className="bubble__links" role="group" aria-label="Enlaces sugeridos">
-                      {m.links.map((l) => (
-                        <a key={l.href} href={l.href} className="bubble__link">
+                  <span className="voice-orb-core" aria-hidden="true" />
+                </button>
+
+                <p className="voice-state-label">
+                  {listening
+                    ? 'Escuchando tu voz ahora...'
+                    : speaking
+                      ? 'Respondiendo por voz...'
+                      : 'Pulsa el orbe para hablar o elige un comando'}
+                </p>
+
+                <div className="voice-transcript-box" tabIndex={0} aria-label="Transcripción de la respuesta">
+                  <p>{voiceTranscript}</p>
+                  {lastBotLinks && lastBotLinks.length > 0 && (
+                    <div className="voice-links">
+                      {lastBotLinks.map((l) => (
+                        <a key={l.href} href={l.href} className="voice-link-pill">
                           {l.label}
                         </a>
                       ))}
                     </div>
                   )}
-                </motion.div>
-              ))}
+                </div>
 
-              {typing && (
-                <motion.div
-                  className="bubble bubble--bot bubble--typing"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  aria-label="Procesando respuesta"
-                >
-                  <span /><span /><span />
-                </motion.div>
-              )}
-            </div>
-
-            {/* Opciones rápidas */}
-            {options.length > 0 && (
-              <div className="assistant__options" role="group" aria-label="Preguntas frecuentes sugeridas">
-                <AnimatePresence mode="popLayout">
-                  {options.map((id, i) => (
-                    <motion.button
+                <div className="voice-quick-grid" role="group" aria-label="Comandos hablados rápidos">
+                  {VOICE_QUICK_TOPICS.map((id) => (
+                    <button
                       key={id}
-                      className="chip"
-                      onClick={() => ask(id)}
-                      initial={reduce ? false : { opacity: 0, y: 8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -6 }}
-                      transition={{ delay: reduce ? 0 : i * 0.04, duration: 0.2 }}
+                      type="button"
+                      className="voice-quick-btn"
+                      onClick={() => askTopic(id, true)}
                     >
                       {TOPICS[id]?.label}
-                    </motion.button>
+                    </button>
                   ))}
-                </AnimatePresence>
-              </div>
-            )}
+                </div>
 
-            {/* Campo de entrada en lenguaje natural */}
-            <form
-              className="assistant__input-form"
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleQuery(inputText);
-              }}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                padding: '0.5rem 0.75rem',
-                borderTop: '1px solid var(--border-color)',
-                background: 'var(--surface-card)',
-              }}
-            >
-              <input
-                ref={inputRef}
-                type="text"
-                value={inputText}
-                onChange={(e) => setInputText(e.target.value)}
-                placeholder="Escribe tu duda aquí..."
-                aria-label="Escribe tu consulta para el asistente"
-                style={{
-                  flex: 1,
-                  padding: '0.45rem 0.75rem',
-                  borderRadius: 'var(--radius-full)',
-                  border: '1px solid var(--border-color)',
-                  background: 'var(--surface-input, rgba(255,255,255,0.06))',
-                  color: 'inherit',
-                  fontSize: '0.85rem',
-                  outline: 'none',
-                }}
-              />
-              <button
-                type="button"
-                onClick={toggleListening}
-                aria-label={listening ? 'Detener dictado por voz' : 'Dictar consulta por voz'}
-                title={listening ? 'Detener dictado' : 'Dictar por voz'}
-                style={{
-                  display: 'grid',
-                  placeItems: 'center',
-                  width: '32px',
-                  height: '32px',
-                  borderRadius: 'var(--radius-full)',
-                  background: listening ? '#e53e3e' : 'var(--surface-input, rgba(255,255,255,0.12))',
-                  color: listening ? '#fff' : 'inherit',
-                  border: '1px solid var(--border-color)',
-                  cursor: 'pointer',
-                  flexShrink: 0,
-                }}
-              >
-                {listening ? <MicOff size={15} /> : <Mic size={15} />}
-              </button>
-              <button
-                type="submit"
-                aria-label="Enviar pregunta"
-                style={{
-                  display: 'grid',
-                  placeItems: 'center',
-                  width: '32px',
-                  height: '32px',
-                  borderRadius: 'var(--radius-full)',
-                  background: 'var(--accent, #FF6600)',
-                  color: '#fff',
-                  border: 'none',
-                  cursor: 'pointer',
-                  flexShrink: 0,
-                }}
-              >
-                <Send size={15} />
-              </button>
-            </form>
+                <div className="voice-controls-row">
+                  <button
+                    type="button"
+                    className="voice-action-primary"
+                    onClick={toggleListening}
+                  >
+                    {listening ? <MicOff size={15} /> : <Mic size={15} />}
+                    <span>{listening ? 'Detener micrófono' : 'Hablar ahora'}</span>
+                  </button>
+                  {speaking && (
+                    <button
+                      type="button"
+                      className="voice-action-stop"
+                      onClick={stopSpeech}
+                    >
+                      <Square size={13} />
+                      <span>Detener voz</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            ) : (
+              /* ==================== MODO CHAT ACCESIBLE ==================== */
+              <>
+                <div className="assistant__body" ref={scrollRef} tabIndex={0} aria-label="Historial de mensajes">
+                  {messages.map((m, i) => (
+                    <motion.div
+                      key={i}
+                      className={`bubble bubble--${m.kind}`}
+                      initial={reduce ? false : { opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.25 }}
+                    >
+                      <p>{m.text}</p>
+                      {m.kind === 'bot' && m.links && (
+                        <div className="bubble__links" role="group" aria-label="Enlaces sugeridos">
+                          {m.links.map((l) => (
+                            <a key={l.href} href={l.href} className="bubble__link">
+                              {l.label}
+                            </a>
+                          ))}
+                        </div>
+                      )}
+                    </motion.div>
+                  ))}
+
+                  {typing && (
+                    <motion.div
+                      className="bubble bubble--bot bubble--typing"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      aria-label="Procesando respuesta"
+                    >
+                      <span />
+                      <span />
+                      <span />
+                    </motion.div>
+                  )}
+                </div>
+
+                {options.length > 0 && (
+                  <div className="assistant__options" role="group" aria-label="Preguntas frecuentes sugeridas">
+                    <AnimatePresence mode="popLayout">
+                      {options.map((id, i) => (
+                        <motion.button
+                          key={id}
+                          type="button"
+                          className="chip"
+                          onClick={() => askTopic(id, false)}
+                          initial={reduce ? false : { opacity: 0, y: 8 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -6 }}
+                          transition={{ delay: reduce ? 0 : i * 0.04, duration: 0.2 }}
+                        >
+                          {TOPICS[id]?.label}
+                        </motion.button>
+                      ))}
+                    </AnimatePresence>
+                  </div>
+                )}
+
+                <form
+                  className="assistant__input-form"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void handleQuery(inputText, false);
+                  }}
+                >
+                  <input
+                    ref={inputRef}
+                    type="text"
+                    value={inputText}
+                    onChange={(e) => setInputText(e.target.value)}
+                    placeholder="Escribe tu duda aquí..."
+                    aria-label="Escribe tu consulta para el asistente"
+                    className="assistant__input"
+                  />
+                  <button
+                    type="button"
+                    onClick={toggleListening}
+                    aria-label={listening ? 'Detener dictado por voz' : 'Dictar consulta por voz'}
+                    title={listening ? 'Detener dictado' : 'Dictar por voz'}
+                    className={`assistant__mic-btn ${listening ? 'is-active' : ''}`}
+                  >
+                    {listening ? <MicOff size={15} /> : <Mic size={15} />}
+                  </button>
+                  <button
+                    type="submit"
+                    aria-label="Enviar pregunta"
+                    className="assistant__send-btn"
+                  >
+                    <Send size={15} />
+                  </button>
+                </form>
+              </>
+            )}
 
             <footer className="assistant__foot">
               <p>
-                Información institucional oficial. Para dudas específicas,{' '}
-                <a href="mailto:ingenierias@uti.edu.ec">escríbenos</a>.
+                Datos oficiales · Consultas anónimas (LOPDP).{' '}
+                <a href="mailto:ingenierias@uti.edu.ec">Secretaría</a>.
               </p>
             </footer>
           </motion.div>
         )}
       </AnimatePresence>
+
+      <style>{`
+        .assistant__mode-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          padding: 4px 10px;
+          min-height: 28px;
+          border-radius: 9999px;
+          border: 1px solid var(--border-strong, rgba(60,35,95,0.25));
+          background: rgba(109, 40, 217, 0.1);
+          color: var(--text-primary);
+          font-size: 0.76rem;
+          font-weight: 700;
+          cursor: pointer;
+          transition: all 180ms ease;
+        }
+        .assistant__mode-btn:hover {
+          background: #5b21b6;
+          border-color: #5b21b6;
+          color: #ffffff;
+        }
+        .assistant__input-form {
+          display: flex;
+          align-items: center;
+          gap: 0.5rem;
+          padding: 0.5rem 0.75rem;
+          border-top: 1px solid var(--border-color);
+          background: var(--surface-card);
+        }
+        .assistant__input {
+          flex: 1;
+          padding: 0.45rem 0.75rem;
+          border-radius: 9999px;
+          border: 1px solid var(--border-strong, rgba(60,35,95,0.22));
+          background: var(--bg-primary);
+          color: var(--text-primary);
+          font-size: 0.85rem;
+          min-height: 34px;
+        }
+        .assistant__input:focus-visible {
+          outline: 2px solid #9a3412;
+          outline-offset: 1px;
+        }
+        .assistant__mic-btn,
+        .assistant__send-btn {
+          display: grid;
+          place-items: center;
+          width: 34px;
+          height: 34px;
+          border-radius: 9999px;
+          cursor: pointer;
+          flex-shrink: 0;
+        }
+        .assistant__mic-btn {
+          background: var(--bg-tertiary, #efe3fb);
+          color: var(--text-primary);
+          border: 1px solid var(--border-strong, rgba(60,35,95,0.2));
+        }
+        .assistant__mic-btn.is-active {
+          background: #b91c1c;
+          color: #ffffff;
+          border-color: #b91c1c;
+        }
+        .assistant__send-btn {
+          background: #9a3412;
+          color: #ffffff;
+          border: none;
+        }
+        .assistant__send-btn:hover {
+          background: #7c2d12;
+        }
+
+        /* Modo Voz estilo ChatGPT Voice */
+        .assistant--voice {
+          background: #0b1020 !important;
+          color: #f8fafc !important;
+          border-color: rgba(139, 92, 246, 0.5) !important;
+        }
+        .assistant--voice .assistant__head,
+        .assistant--voice .assistant__foot {
+          background: #11182d !important;
+          border-color: rgba(148, 163, 184, 0.2) !important;
+          color: #f8fafc !important;
+        }
+        .assistant--voice .assistant__id strong {
+          color: #ffffff !important;
+        }
+        .assistant--voice .assistant__status {
+          color: #cbd5e1 !important;
+        }
+        .assistant--voice .assistant__mode-btn {
+          background: rgba(167, 139, 250, 0.2);
+          color: #f5f3ff !important;
+          border-color: rgba(196, 181, 253, 0.45);
+        }
+        .assistant--voice .assistant__reset {
+          color: #e2e8f0 !important;
+        }
+        .assistant--voice .assistant__foot p,
+        .assistant--voice .assistant__foot a {
+          color: #cbd5e1 !important;
+        }
+        .assistant-voice-stage {
+          padding: 0.72rem 0.9rem 0.62rem;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 0.5rem;
+          flex: 1;
+          overflow-y: auto;
+          background: radial-gradient(circle at 50% 25%, #1e1b4b 0%, #090d16 80%);
+        }
+        .voice-orb-btn {
+          width: 74px;
+          height: 74px;
+          border-radius: 50%;
+          border: none;
+          background: transparent;
+          padding: 0;
+          cursor: pointer;
+          display: grid;
+          place-items: center;
+          flex-shrink: 0;
+        }
+        .voice-orb-btn:focus-visible {
+          outline: 3px solid #38bdf8;
+          outline-offset: 4px;
+        }
+        .voice-orb-core {
+          width: 100%;
+          height: 100%;
+          border-radius: 50%;
+          background: radial-gradient(circle at 35% 30%, #f97316 0%, #8b5cf6 52%, #0ea5e9 100%);
+          box-shadow: 0 0 32px rgba(139, 92, 246, 0.6), inset 0 0 18px rgba(255,255,255,0.35);
+          transition: transform 240ms ease, box-shadow 240ms ease;
+        }
+        .voice-orb-btn.is-listening .voice-orb-core {
+          background: radial-gradient(circle at 35% 30%, #fb7185 0%, #f97316 55%, #dc2626 100%);
+          box-shadow: 0 0 42px rgba(249, 115, 22, 0.85);
+          animation: voiceOrbPulse 1s ease-in-out infinite;
+        }
+        .voice-orb-btn.is-speaking .voice-orb-core {
+          background: radial-gradient(circle at 35% 30%, #38bdf8 0%, #8b5cf6 55%, #22c55e 100%);
+          box-shadow: 0 0 44px rgba(56, 189, 248, 0.85);
+          animation: voiceOrbSpeak 0.6s ease-in-out infinite alternate;
+        }
+        @keyframes voiceOrbPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.09); } }
+        @keyframes voiceOrbSpeak { from { transform: scale(0.96); } to { transform: scale(1.08); } }
+
+        .voice-state-label {
+          margin: 0;
+          font-size: 0.8rem;
+          font-weight: 700;
+          color: #7dd3fc !important;
+          text-align: center;
+        }
+        .voice-transcript-box {
+          width: 100%;
+          background: rgba(255, 255, 255, 0.08);
+          border: 1px solid rgba(255, 255, 255, 0.18);
+          border-radius: 12px;
+          padding: 0.6rem 0.8rem;
+          font-size: 0.81rem;
+          line-height: 1.4;
+          color: #f8fafc !important;
+          max-height: 106px;
+          overflow-y: auto;
+        }
+        .voice-transcript-box p { margin: 0; color: #f8fafc !important; }
+        .voice-links {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+          margin-top: 8px;
+        }
+        .voice-link-pill {
+          display: inline-block;
+          padding: 3px 10px;
+          border-radius: 9999px;
+          background: rgba(56, 189, 248, 0.2);
+          border: 1px solid rgba(125, 211, 252, 0.45);
+          color: #e0f2fe;
+          font-size: 0.74rem;
+          font-weight: 600;
+          text-decoration: none;
+        }
+        .voice-quick-grid {
+          width: 100%;
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 6px;
+        }
+        .voice-quick-btn {
+          padding: 6px 8px;
+          min-height: 32px;
+          border-radius: 10px;
+          border: 1px solid rgba(196, 181, 253, 0.35);
+          background: rgba(139, 92, 246, 0.22);
+          color: #f5f3ff;
+          font-size: 0.75rem;
+          font-weight: 600;
+          cursor: pointer;
+          text-align: center;
+        }
+        .voice-quick-btn:hover {
+          background: #9a3412;
+          border-color: #fb923c;
+          color: #ffffff;
+        }
+        .voice-controls-row {
+          display: flex;
+          gap: 8px;
+          justify-content: center;
+          width: 100%;
+        }
+        .voice-action-primary {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          padding: 7px 14px;
+          min-height: 34px;
+          border-radius: 9999px;
+          border: none;
+          background: linear-gradient(135deg, #c2410c, #6d28d9);
+          color: #ffffff;
+          font-size: 0.8rem;
+          font-weight: 700;
+          cursor: pointer;
+        }
+        .voice-action-stop {
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          padding: 7px 12px;
+          min-height: 34px;
+          border-radius: 9999px;
+          border: 1px solid rgba(255,255,255,0.35);
+          background: transparent;
+          color: #f1f5f9;
+          font-size: 0.78rem;
+          font-weight: 600;
+          cursor: pointer;
+        }
+      `}</style>
     </>
   );
 }

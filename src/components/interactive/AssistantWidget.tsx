@@ -136,9 +136,9 @@ export default function AssistantWidget() {
       setMode('voice');
       setAutoSpeak(true);
       setOpen(true);
-      setLiveAnnouncement(
-        'Asistente de voz con inteligencia artificial activado. Pulsa Enter sobre el orbe para hablar por micrófono o elige un comando rápido.'
-      );
+      const welcome = 'Asistente de voz activado. Pulsa Enter sobre el orbe para hablar o elige un comando rápido.';
+      setLiveAnnouncement(welcome);
+      speakResponse(welcome);
       const t = window.setTimeout(() => {
         orbRef.current?.focus();
       }, 130);

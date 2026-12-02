@@ -59,11 +59,29 @@ const { title, description, image, type, grain = true } = Astro.props;
     <script>
       import { initMotion, teardownMotion } from '../scripts/motion';
 
+      function speakHint(text: string) {
+        if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        const voices = window.speechSynthesis.getVoices();
+        const esVoice =
+          voices.find((v) => /es-EC|es-ES|es-MX|es-US|es-419/i.test(v.lang)) ||
+          voices.find((v) => v.lang?.toLowerCase().startsWith('es'));
+        if (esVoice) utter.voice = esVoice;
+        utter.lang = esVoice?.lang || 'es-ES';
+        utter.rate = 1.04;
+        window.speechSynthesis.speak(utter);
+      }
+
       function bindSkipVoice() {
         const btn = document.getElementById('skip-voice-assistant');
         if (!btn || btn.dataset.bound === '1') return;
         btn.dataset.bound = '1';
+        btn.addEventListener('focus', () => {
+          speakHint('Activar Asistente de Voz con Inteligencia Artificial. Presione Enter para hablar.');
+        });
         btn.addEventListener('click', () => {
+          if ('speechSynthesis' in window) window.speechSynthesis.cancel();
           window.dispatchEvent(new CustomEvent('open-assistant-voice'));
         });
       }

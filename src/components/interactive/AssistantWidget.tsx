@@ -112,30 +112,36 @@ export default function AssistantWidget() {
     []
   );
 
-  // Atajos globales: Alt + A (Asistente), Alt + V (Modo Voz directo), Escape (Cerrar)
+  // Atajos globales: Alt + A (siempre Modo Chat), Alt + V (siempre Modo Voz), Escape (Cerrar)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.altKey && (e.key === 'a' || e.key === 'A')) {
         e.preventDefault();
         setNudge(false);
-        setOpen((prev) => {
-          const next = !prev;
-          if (!next) {
-            stopSpeech();
-            stopListening();
-            setLiveAnnouncement('Asistente cerrado.');
-          } else {
-            setLiveAnnouncement('Asistente accesible abierto. Escribe, pulsa Alt más V para modo voz o Escape para cerrar.');
-          }
-          return next;
-        });
+        if (open && mode === 'chat') {
+          stopSpeech();
+          stopListening();
+          setOpen(false);
+          setLiveAnnouncement('Asistente cerrado.');
+        } else {
+          setMode('chat');
+          setOpen(true);
+          setLiveAnnouncement('Asistente en modo chat abierto. Escribe tu consulta o presiona Escape para cerrar.');
+        }
       } else if (e.altKey && (e.key === 'v' || e.key === 'V')) {
         e.preventDefault();
         setNudge(false);
-        setOpen(true);
-        setMode('voice');
-        setAutoSpeak(true);
-        setLiveAnnouncement('Modo voz accesible activado. Pulsa el orbe para dictar tu consulta o elige un comando rápido.');
+        if (open && mode === 'voice') {
+          stopSpeech();
+          stopListening();
+          setOpen(false);
+          setLiveAnnouncement('Modo voz cerrado.');
+        } else {
+          setMode('voice');
+          setOpen(true);
+          setAutoSpeak(true);
+          setLiveAnnouncement('Modo voz accesible activado. Pulsa el orbe para hablar o elige un comando rápido.');
+        }
       } else if (e.key === 'Escape' && open) {
         e.preventDefault();
         stopSpeech();
@@ -148,7 +154,7 @@ export default function AssistantWidget() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [open]);
+  }, [open, mode]);
 
   // Enfocar control principal al abrir o cambiar de modo
   useEffect(() => {
@@ -214,58 +220,119 @@ export default function AssistantWidget() {
     void handleQuery(speakNow ? topic.voicePrompt : topic.label, speakNow);
   };
 
-  const toggleListening = () => {
+  const toggleListening = async () => {
+    if (listening) {
+      stopListening();
+      setVoiceTranscript('Micrófono detenido. Pulsa el orbe para hablar de nuevo.');
+      setLiveAnnouncement('Dictado por voz detenido.');
+      return;
+    }
+
     const SpeechRec =
       typeof window !== 'undefined'
         ? (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
         : null;
 
     if (!SpeechRec) {
-      const msg = 'El dictado por micrófono no está disponible en este navegador. Usa los comandos rápidos o escribe tu consulta.';
+      const msg =
+        'Este navegador no soporta reconocimiento de voz (usa Google Chrome o Microsoft Edge). Mientras tanto puedes usar los comandos rápidos.';
       setVoiceTranscript(msg);
       setLiveAnnouncement(msg);
       return;
     }
 
-    if (listening) {
-      stopListening();
-      setLiveAnnouncement('Dictado por voz detenido.');
-      return;
+    stopSpeech();
+
+    // 1. Solicitar permiso real del micrófono explícitamente para que el navegador muestre el aviso
+    if (typeof navigator !== 'undefined' && navigator.mediaDevices?.getUserMedia) {
+      try {
+        setVoiceTranscript('Solicitando acceso al micrófono...');
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream.getTracks().forEach((track) => track.stop());
+      } catch (err: any) {
+        const errName = err?.name || '';
+        const permMsg =
+          errName === 'NotFoundError' || errName === 'DevicesNotFoundError'
+            ? 'No se encontró ningún micrófono conectado en este dispositivo.'
+            : 'Permiso de micrófono denegado. Haz clic en el ícono junto a la URL y permite el acceso al micrófono.';
+        setVoiceTranscript(permMsg);
+        setLiveAnnouncement(permMsg);
+        return;
+      }
     }
 
-    stopSpeech();
+    // 2. Iniciar reconocimiento de voz en español compatible con Chrome/Edge
     try {
       const rec = new SpeechRec();
-      rec.lang = 'es-EC';
+      rec.lang = 'es-ES';
       rec.continuous = false;
-      rec.interimResults = false;
+      rec.interimResults = true;
+      rec.maxAlternatives = 1;
       recognitionRef.current = rec;
+      let gotFinalResult = false;
 
       rec.onstart = () => {
         setListening(true);
-        setVoiceTranscript('Escuchando tu voz... pregunta sobre mallas, horarios, fotos o trámites.');
+        setVoiceTranscript('🎙️ Micrófono abierto: habla ahora (ej. «malla de Industrial», «horarios», «fotos»)...');
         setLiveAnnouncement('Micrófono activo. Di tu consulta ahora.');
       };
 
       rec.onresult = (e: any) => {
-        const transcript = e.results?.[0]?.[0]?.transcript || '';
-        setListening(false);
-        if (transcript) {
-          void handleQuery(transcript, true);
+        let interim = '';
+        let finalText = '';
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          const piece = e.results[i][0]?.transcript || '';
+          if (e.results[i].isFinal) {
+            finalText += piece;
+          } else {
+            interim += piece;
+          }
+        }
+        if (interim) {
+          setVoiceTranscript(`Escuchando: «${interim.trim()}»...`);
+        }
+        if (finalText.trim()) {
+          gotFinalResult = true;
+          setListening(false);
+          void handleQuery(finalText.trim(), true);
         }
       };
 
-      rec.onerror = () => {
+      rec.onerror = (e: any) => {
         setListening(false);
-        const errMsg = 'No se detectó audio. Inténtalo de nuevo o elige un comando rápido.';
+        const code = e?.error || 'unknown';
+        let errMsg = 'No se pudo capturar la voz. Inténtalo de nuevo o usa un comando rápido.';
+        if (code === 'not-allowed' || code === 'service-not-allowed') {
+          errMsg = 'El navegador bloqueó el micrófono. Activa el permiso en el ícono de ajustes junto a la dirección web.';
+        } else if (code === 'audio-capture') {
+          errMsg = 'No se detectó entrada de micrófono. Revisa que tu micrófono esté conectado y activo en Windows.';
+        } else if (code === 'network') {
+          errMsg =
+            'El servicio de reconocimiento de voz del navegador fue bloqueado (en Brave viene desactivado por defecto; prueba en Chrome o Edge).';
+        } else if (code === 'no-speech') {
+          errMsg = 'No se escuchó voz durante la pausa. Pulsa el orbe y habla cerca del micrófono.';
+        }
         setVoiceTranscript(errMsg);
         setLiveAnnouncement(errMsg);
       };
 
-      rec.onend = () => setListening(false);
+      rec.onend = () => {
+        setListening(false);
+        if (!gotFinalResult) {
+          setVoiceTranscript((prev) =>
+            prev.startsWith('🎙️') || prev.startsWith('Escuchando:')
+              ? 'Escucha finalizada sin consulta completa. Pulsa el orbe para hablar de nuevo.'
+              : prev
+          );
+        }
+      };
+
       rec.start();
     } catch {
       setListening(false);
+      const msg = 'No se pudo iniciar el micrófono. Recarga la página o verifica los permisos del navegador.';
+      setVoiceTranscript(msg);
+      setLiveAnnouncement(msg);
     }
   };
 

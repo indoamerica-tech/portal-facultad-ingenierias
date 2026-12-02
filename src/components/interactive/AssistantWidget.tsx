@@ -220,7 +220,7 @@ export default function AssistantWidget() {
     void handleQuery(speakNow ? topic.voicePrompt : topic.label, speakNow);
   };
 
-  const toggleListening = async () => {
+  const toggleListening = () => {
     if (listening) {
       stopListening();
       setVoiceTranscript('Micrófono detenido. Pulsa el orbe para hablar de nuevo.');
@@ -243,25 +243,7 @@ export default function AssistantWidget() {
 
     stopSpeech();
 
-    // 1. Solicitar permiso real del micrófono explícitamente para que el navegador muestre el aviso
-    if (typeof navigator !== 'undefined' && navigator.mediaDevices?.getUserMedia) {
-      try {
-        setVoiceTranscript('Solicitando acceso al micrófono...');
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        stream.getTracks().forEach((track) => track.stop());
-      } catch (err: any) {
-        const errName = err?.name || '';
-        const permMsg =
-          errName === 'NotFoundError' || errName === 'DevicesNotFoundError'
-            ? 'No se encontró ningún micrófono conectado en este dispositivo.'
-            : 'Permiso de micrófono denegado. Haz clic en el ícono junto a la URL y permite el acceso al micrófono.';
-        setVoiceTranscript(permMsg);
-        setLiveAnnouncement(permMsg);
-        return;
-      }
-    }
-
-    // 2. Iniciar reconocimiento de voz en español compatible con Chrome/Edge
+    // Iniciar SpeechRecognition síncronamente dentro del clic del usuario (mejor compatibilidad Chrome/Edge)
     try {
       const rec = new SpeechRec();
       rec.lang = 'es-ES';
@@ -303,7 +285,7 @@ export default function AssistantWidget() {
         const code = e?.error || 'unknown';
         let errMsg = 'No se pudo capturar la voz. Inténtalo de nuevo o usa un comando rápido.';
         if (code === 'not-allowed' || code === 'service-not-allowed') {
-          errMsg = 'El navegador bloqueó el micrófono. Activa el permiso en el ícono de ajustes junto a la dirección web.';
+          errMsg = 'Permiso de micrófono bloqueado. Haz clic en el ícono junto a la URL y permite el micrófono.';
         } else if (code === 'audio-capture') {
           errMsg = 'No se detectó entrada de micrófono. Revisa que tu micrófono esté conectado y activo en Windows.';
         } else if (code === 'network') {

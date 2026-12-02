@@ -316,11 +316,25 @@ button { background: none; border: none; cursor: pointer; }
   padding: var(--space-3) var(--space-5);
   background: var(--accent);
   color: #fff;
+  border: none;
   border-radius: var(--radius-md);
+  font-family: inherit;
+  font-size: 0.95rem;
   font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
   transition: top var(--transition-base);
 }
-.skip-link:focus { top: var(--space-4); }
+.skip-link--voice {
+  background: #4c1d95;
+  color: #ffffff;
+}
+.skip-link:focus,
+.skip-link:focus-visible {
+  top: var(--space-4);
+  outline: 3px solid #f97316;
+  outline-offset: 2px;
+}
 
 /* ===================== ATMÓSFERA / TEXTURAS ===================== */
 

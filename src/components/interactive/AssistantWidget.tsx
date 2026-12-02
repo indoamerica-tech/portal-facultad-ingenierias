@@ -112,6 +112,43 @@ export default function AssistantWidget() {
     []
   );
 
+  // Descubribilidad no visual (Mecanismo 1): anuncio automático único por sesión vía aria-live="polite"
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      if (window.sessionStorage.getItem('assistant_welcome_announced') === '1') return;
+      const t = window.setTimeout(() => {
+        window.sessionStorage.setItem('assistant_welcome_announced', '1');
+        setLiveAnnouncement(
+          'Portal de la Facultad de Ingenierías. Disponible Asistente de Voz con Inteligencia Artificial: presione Alt más V para hablar, Alt más A para chat de texto, o pulse Tab y Enter para activarlo ahora.'
+        );
+      }, 1200);
+      timers.current.push(t);
+    } catch {
+      /* noop si sessionStorage está restringido */
+    }
+  }, []);
+
+  // Descubribilidad no visual (Mecanismo 2): escuchar el enlace de salto prioritario (Tab #1)
+  useEffect(() => {
+    const handleOpenVoice = () => {
+      setNudge(false);
+      setMode('voice');
+      setAutoSpeak(true);
+      setOpen(true);
+      setLiveAnnouncement(
+        'Asistente de voz con inteligencia artificial activado. Pulsa Enter sobre el orbe para hablar por micrófono o elige un comando rápido.'
+      );
+      const t = window.setTimeout(() => {
+        orbRef.current?.focus();
+      }, 130);
+      timers.current.push(t);
+    };
+
+    window.addEventListener('open-assistant-voice', handleOpenVoice);
+    return () => window.removeEventListener('open-assistant-voice', handleOpenVoice);
+  }, []);
+
   // Atajos globales: Alt + A (siempre Modo Chat), Alt + V (siempre Modo Voz), Escape (Cerrar)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {

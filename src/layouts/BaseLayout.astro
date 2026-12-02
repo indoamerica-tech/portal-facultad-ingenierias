@@ -48,6 +48,9 @@ const { title, description, image, type, grain = true } = Astro.props;
   </head>
 
   <body class={grain ? 'grain' : ''}>
+    <button type="button" id="skip-voice-assistant" class="skip-link skip-link--voice">
+      Activar Asistente de Voz con IA (Alt + V)
+    </button>
     <a href="#main" class="skip-link">Saltar al contenido principal</a>
     <div class="scroll-progress" aria-hidden="true"></div>
 
@@ -56,8 +59,20 @@ const { title, description, image, type, grain = true } = Astro.props;
     <script>
       import { initMotion, teardownMotion } from '../scripts/motion';
 
+      function bindSkipVoice() {
+        const btn = document.getElementById('skip-voice-assistant');
+        if (!btn || btn.dataset.bound === '1') return;
+        btn.dataset.bound = '1';
+        btn.addEventListener('click', () => {
+          window.dispatchEvent(new CustomEvent('open-assistant-voice'));
+        });
+      }
+
       // Primera carga y cada navegación con transiciones de vista
-      document.addEventListener('astro:page-load', initMotion);
+      document.addEventListener('astro:page-load', () => {
+        initMotion();
+        bindSkipVoice();
+      });
       document.addEventListener('astro:before-swap', teardownMotion);
 
       // El tema se re-aplica tras el swap porque <html> persiste,

@@ -890,20 +890,21 @@ export default function AssistantWidget() {
         .voice-quick-grid {
           width: 100%;
           display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 6px;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 5px;
         }
         .voice-quick-btn {
-          padding: 6px 8px;
-          min-height: 32px;
-          border-radius: 10px;
+          padding: 5px 6px;
+          min-height: 30px;
+          border-radius: 9px;
           border: 1px solid rgba(196, 181, 253, 0.35);
           background: rgba(139, 92, 246, 0.22);
           color: #f5f3ff;
-          font-size: 0.75rem;
+          font-size: 0.71rem;
           font-weight: 600;
           cursor: pointer;
           text-align: center;
+          line-height: 1.15;
         }
         .voice-quick-btn:hover {
           background: #9a3412;

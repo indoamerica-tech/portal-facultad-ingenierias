@@ -130,15 +130,16 @@ export default function AssistantWidget() {
   }, []);
 
   // Descubribilidad no visual (Mecanismo 2): escuchar el enlace de salto prioritario (Tab #1)
+  // Anuncia solo por aria-live="polite" para evitar solapamiento con NVDA / Narrador al abrir.
   useEffect(() => {
     const handleOpenVoice = () => {
       setNudge(false);
       setMode('voice');
       setAutoSpeak(true);
       setOpen(true);
-      const welcome = 'Asistente de voz activado. Pulsa Enter sobre el orbe para hablar o elige un comando rápido.';
-      setLiveAnnouncement(welcome);
-      speakResponse(welcome);
+      setLiveAnnouncement(
+        'Asistente de voz activado. Pulsa Enter sobre el orbe para hablar o elige un comando rápido.'
+      );
       const t = window.setTimeout(() => {
         orbRef.current?.focus();
       }, 130);

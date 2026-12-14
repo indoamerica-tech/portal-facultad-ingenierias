@@ -688,3 +688,128 @@ html[data-theme='dark'] .career-figure { background: radial-gradient(circle at 5
   html[data-theme] .career-hero__grid { grid-template-columns: 1fr; }
   .career-figure { max-width: 320px; }
 }
+
+/* ============================================================
+   MEJORA OPCIONAL DE ALTO CONTRASTE AAA (WCAG 2.2 · 1.4.6 · ≥ 7:1)
+   Activada por el botón ContrastToggle en la cabecera (localStorage).
+   ============================================================ */
+.contrast-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 36px;
+  min-width: 58px;
+  padding: 0 11px;
+  border-radius: 9999px;
+  border: 1.5px solid var(--border-strong, rgba(60, 35, 95, 0.25));
+  background: var(--surface-card, #ffffff);
+  color: var(--text-primary, #2b1a47);
+  font-family: var(--font-body);
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+}
+.contrast-toggle:hover,
+.contrast-toggle:focus-visible {
+  border-color: #9a3412;
+  outline: 2px solid #9a3412;
+  outline-offset: 2px;
+}
+.contrast-toggle.is-active {
+  background: #111111;
+  color: #ffe066;
+  border-color: #111111;
+}
+
+/* Tema claro + Alto Contraste AAA (contraste ≥ 12:1 en texto, enlaces y bordes) */
+html[data-contrast='high'][data-theme='light'] {
+  --bg-primary: #ffffff;
+  --bg-secondary: #ffffff;
+  --bg-tertiary: #f4f4f6;
+  --bg-elevated: #ffffff;
+  --surface-card: #ffffff;
+  --surface-header: #ffffff;
+  --surface-header-solid: #ffffff;
+  --text-primary: #000000;
+  --text-secondary: #141414;
+  --text-muted: #1f1f1f;
+  --accent: #7c2d12;
+  --accent-text: #7c2d12;
+  --ix-naranja-fuerte: #7c2d12;
+  --ix-ink: #000000;
+  --ix-ink-2: #141414;
+  --ix-ink-3: #1f1f1f;
+  --ix-durazno: #f3e8ff;
+  --border-color: #000000;
+  --border-strong: #000000;
+}
+html[data-contrast='high'][data-theme='light'] body {
+  background: #ffffff !important;
+}
+html[data-contrast='high'][data-theme='light'] h1 em,
+html[data-contrast='high'][data-theme='light'] h2 em,
+html[data-contrast='high'][data-theme='light'] h1 strong,
+html[data-contrast='high'][data-theme='light'] h2 strong,
+html[data-contrast='high'][data-theme='light'] .text-gradient,
+html[data-contrast='high'][data-theme='light'] .career-hero .text-orange {
+  background: none !important;
+  -webkit-text-fill-color: #3b0764 !important;
+  color: #3b0764 !important;
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 5px;
+}
+html[data-contrast='high'][data-theme='light'] .btn-primary,
+html[data-contrast='high'][data-theme='light'] .filter-btn.active {
+  background: #000000 !important;
+  color: #ffffff !important;
+  border: 2px solid #000000 !important;
+}
+html[data-contrast='high'][data-theme='light'] .btn-outline,
+html[data-contrast='high'][data-theme='light'] .card,
+html[data-contrast='high'][data-theme='light'] .tramite-search-card {
+  border: 2px solid #000000 !important;
+}
+
+/* Tema oscuro + Alto Contraste AAA (negro puro + blanco/amarillo ≥ 15:1) */
+html[data-contrast='high'][data-theme='dark'] {
+  --bg-primary: #000000;
+  --bg-secondary: #0a0a0a;
+  --bg-tertiary: #121212;
+  --bg-elevated: #0a0a0a;
+  --surface-card: #0a0a0a;
+  --surface-header: #000000;
+  --surface-header-solid: #000000;
+  --text-primary: #ffffff;
+  --text-secondary: #f1f5f9;
+  --text-muted: #e2e8f0;
+  --accent: #ffe066;
+  --accent-text: #ffe066;
+  --border-color: #ffffff;
+  --border-strong: #ffffff;
+}
+html[data-contrast='high'][data-theme='dark'] h1 em,
+html[data-contrast='high'][data-theme='dark'] h2 em,
+html[data-contrast='high'][data-theme='dark'] h1 strong,
+html[data-contrast='high'][data-theme='dark'] h2 strong,
+html[data-contrast='high'][data-theme='dark'] .text-gradient,
+html[data-contrast='high'][data-theme='dark'] .career-hero .text-orange {
+  background: none !important;
+  -webkit-text-fill-color: #ffe066 !important;
+  color: #ffe066 !important;
+}
+html[data-contrast='high'][data-theme='dark'] .btn-primary,
+html[data-contrast='high'][data-theme='dark'] .filter-btn.active {
+  background: #ffe066 !important;
+  color: #000000 !important;
+  border: 2px solid #ffe066 !important;
+}
+html[data-contrast='high'] a:focus-visible,
+html[data-contrast='high'] button:focus-visible,
+html[data-contrast='high'] input:focus-visible {
+  outline: 3px solid #f97316 !important;
+  outline-offset: 3px !important;
+}

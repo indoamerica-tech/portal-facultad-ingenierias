@@ -1,5 +1,6 @@
 ---
 import ThemeToggle from '../interactive/ThemeToggle';
+import ContrastToggle from '../interactive/ContrastToggle';
 import Icon from '../ui/Icon.astro';
 import { CARRERAS, TRAMITES } from '../../data/site';
 
@@ -104,6 +105,7 @@ const isActive = (href: string) =>
       </nav>
 
       <div class="nav-actions">
+        <ContrastToggle client:load />
         <ThemeToggle client:load />
         <a href="/carreras" class="btn btn-primary cta-barra">
           Explorar carreras <Icon name="arrow-right" size={15} />

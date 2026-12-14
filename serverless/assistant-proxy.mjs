@@ -61,6 +61,34 @@ export default {
         }
       }
 
+      // Proveedor secundario opcional: OpenAI (gpt-4o-mini)
+      if (env.OPENAI_API_KEY) {
+        const upstream = await fetch('https://api.openai.com/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${env.OPENAI_API_KEY}`,
+          },
+          body: JSON.stringify({
+            model: 'gpt-4o-mini',
+            temperature,
+            max_tokens: 220,
+            messages: [
+              { role: 'system', content: SYSTEM_PROMPT },
+              { role: 'user', content: `CONTEXTO OFICIAL:\n${context}\n\nCONSULTA ANÓNIMA:\n${query}` },
+            ],
+          }),
+        });
+        const data = await upstream.json();
+        const answer = data?.choices?.[0]?.message?.content?.trim();
+        if (answer) {
+          return new Response(JSON.stringify({ answer, model: 'gpt-4o-mini', grounded: true }), {
+            status: 200,
+            headers: cors,
+          });
+        }
+      }
+
       return new Response(JSON.stringify({ error: 'Fallback a Nivel 1 local' }), { status: 503, headers: cors });
     } catch {
       return new Response(JSON.stringify({ error: 'Error interno — activar fallback Nivel 1' }), {
@@ -70,3 +98,4 @@ export default {
     }
   },
 };
+

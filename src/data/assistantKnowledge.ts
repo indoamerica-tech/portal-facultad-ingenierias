@@ -472,6 +472,35 @@ function resolveCareerIntent(clean: string): AssistantResponse | null {
   };
 }
 
+/** Guardrail LOPDP y control de dominio: rechaza datos privados/SGA y carreras ajenas sin alucinar */
+function checkOutOfScopeGuardrail(clean: string): AssistantResponse | null {
+  if (/\b(contrasena|clave|password|notas|calificaciones|promedio|sga|expediente|cedula|celular personal|numero personal)\b/.test(clean)) {
+    return {
+      text: 'No dispongo de ese dato porque este asistente opera de forma anónima (LOPDP) y no tiene acceso a contraseñas, calificaciones ni cuentas privadas del SGA. Para soporte institucional escribe a ingenierias@uti.edu.ec.',
+      links: [
+        { label: 'Escribir a secretaría', href: 'mailto:ingenierias@uti.edu.ec' },
+        { label: 'Trámites Estudiantiles', href: '/tramites' },
+      ],
+      followUps: ['horarios', 'matriculas', 'contacto'],
+      engine: 'nivel1-local',
+      grounded: true,
+    };
+  }
+  if (/\b(medicina|veterinaria|derecho|psicologia|arquitectura|enfermeria|odontologia|administracion de empresas|contabilidad)\b/.test(clean)) {
+    return {
+      text: 'No dispongo de ese dato en esta facultad: la Facultad de Ingenierías en Campus Quito ofrece únicamente Ingeniería en Tecnologías de la Información, Ingeniería Industrial e Ingeniería Eléctrica. Para otras facultades escribe a ingenierias@uti.edu.ec.',
+      links: [
+        { label: 'Ver las 3 ingenierías', href: '/carreras' },
+        { label: 'Escribir a secretaría', href: 'mailto:ingenierias@uti.edu.ec' },
+      ],
+      followUps: ['ti', 'industrial', 'electrica'],
+      engine: 'nivel1-local',
+      grounded: true,
+    };
+  }
+  return null;
+}
+
 /** Nivel 1: Motor determinista local con resolución específica de las 3 carreras y puntuación por palabras completas */
 export function resolveLocalQuery(rawQuery: string): {
   topic: AssistantTopic | null;
@@ -480,6 +509,12 @@ export function resolveLocalQuery(rawQuery: string): {
 } {
   const clean = normalizeText(rawQuery);
   if (!clean) return { topic: null, careerResponse: null, score: 0 };
+
+  // 0. Guardrail de privacidad (LOPDP) y límites de dominio
+  const guardrail = checkOutOfScopeGuardrail(clean);
+  if (guardrail) {
+    return { topic: null, careerResponse: guardrail, score: 15 };
+  }
 
   // 1. Resolver primero intenciones específicas sobre cualquiera de las 3 ingenierías
   const careerResponse = resolveCareerIntent(clean);

@@ -18,7 +18,7 @@ const { title, description, image, assistant = true } = Astro.props;
 <BaseLayout title={title} description={description} image={image}>
   <Header />
 
-  <main id="main">
+  <main id="main" tabindex="-1">
     <slot />
   </main>
 

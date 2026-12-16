@@ -127,15 +127,15 @@ export default function TitulacionWidget() {
 
   return (
     <div className="titulacion-stepper-wrapper">
-      <div className="alert-warning-box">
-        <AlertTriangle size={20} className="warning-icon" />
+      <div className="alert-warning-box" role="note">
+        <AlertTriangle size={20} className="warning-icon" aria-hidden="true" />
         <div>
-          <h4>Nota de Seguridad de Firmas</h4>
+          <h3>Nota de Seguridad de Firmas</h3>
           <p>Toda firma electrónica debe ser generada y validada según la normativa vigente en el Ecuador. Los documentos firmados con simples imágenes escaneadas serán rechazados de inmediato.</p>
         </div>
       </div>
       
-      <ProcessStepper steps={steps} />
+      <ProcessStepper steps={steps} label="Pasos del proceso de titulación" />
 
       <style>{`
         .titulacion-stepper-wrapper {
@@ -158,7 +158,7 @@ export default function TitulacionWidget() {
           flex-shrink: 0;
         }
 
-        .alert-warning-box h4 {
+        .alert-warning-box h3 {
           margin: 0 0 2px 0;
           font-size: var(--text-sm);
           font-weight: 700;
@@ -190,13 +190,19 @@ export default function TitulacionWidget() {
         }
 
         .media-link.video {
-          background: rgba(239, 68, 68, 0.1);
-          color: #EF4444;
-          border: 1px solid rgba(239, 68, 68, 0.2);
+          background: rgba(185, 28, 28, 0.1);
+          color: #991b1b;
+          border: 1px solid rgba(185, 28, 28, 0.28);
+        }
+
+        [data-theme='dark'] .media-link.video {
+          background: rgba(239, 68, 68, 0.16);
+          color: #fca5a5;
+          border-color: rgba(252, 165, 165, 0.35);
         }
 
         .media-link.video:hover {
-          background: #EF4444;
+          background: #991b1b;
           color: white;
         }
 

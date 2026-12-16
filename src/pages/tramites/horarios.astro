@@ -15,7 +15,7 @@ const horarios: { carrera: string; niveles: string; jornada: string; url?: strin
   icon="calendar-days"
 >
   <div class="content-block">
-    <h3>Cómo consultar tu horario</h3>
+    <h2>Cómo consultar tu horario</h2>
     <ul>
       <li>Ubica tu carrera en la lista y descarga el horario del periodo vigente.</li>
       <li>Verifica el <strong>nivel</strong> y el <strong>paralelo</strong> en los que quedaste matriculado.</li>
@@ -26,7 +26,7 @@ const horarios: { carrera: string; niveles: string; jornada: string; url?: strin
       <div class="pendiente" role="status">
         <span class="pendiente__icon"><Icon name="clock" size={20} /></span>
         <div>
-          <h4>Horarios del periodo aún no publicados</h4>
+          <h3>Horarios del periodo aún no publicados</h3>
           <p>
             En cuanto la coordinación publique los horarios de este periodo, aparecerán
             aquí para su descarga. Mientras tanto, consulta directamente con la
@@ -51,7 +51,7 @@ const horarios: { carrera: string; niveles: string; jornada: string; url?: strin
       </div>
     )}
 
-    <h3 class="mt">Carreras del campus Quito</h3>
+    <h2 class="mt">Carreras del campus Quito</h2>
     <div class="carreras">
       {CARRERAS.map((c) => (
         <a href={c.href} class="carrera spotlight" style={`--accent-card:${c.color}`}>

@@ -1,14 +1,17 @@
-import { CARRERAS, TRAMITES } from './site';
+import {
+  CARRERAS,
+  DOCUMENTOS_OFICIALES,
+  FACULTAD_INFO,
+  TRAMITES,
+  getCarrera,
+} from './site';
 
 /* ============================================================
    BASE DE CONOCIMIENTO Y MOTOR HÍBRIDO DEL ASISTENTE IA
    ------------------------------------------------------------
-   Capa 3 (Motor Híbrido) + Capa 4 (Fuente Única site.ts + fichas
-   oficiales de las 3 carreras del Campus Quito):
-   - Ingeniería en Tecnologías de la Información (TI)
-   - Ingeniería Industrial
-   - Ingeniería Eléctrica
-   - 6 trámites estudiantiles + FAQ + mediación visual/multimedia
+   Capa 3 (Motor Híbrido) + Capa 4 (Fuente Única site.ts con
+   fichas oficiales CES de las 3 carreras del Campus Quito,
+   6 trámites detallados, documentos oficiales y mediación visual).
    ============================================================ */
 
 export interface AssistantLink {
@@ -42,38 +45,53 @@ interface CareerDetail {
   modalidad: string;
   campus: string;
   titulo: string;
+  resolucionCES: string;
+  creditos: number;
+  asignaturas: number;
   resumen: string;
   perfil: string;
   mallaBasico: string;
   mallaProfesional: string;
   mallaTitulacion: string;
   campoLaboral: string;
+  laboratoriosSoftware: string;
   descripcionVisual: string;
+  urlOficial: string;
   patterns: RegExp[];
+}
+
+const cTI = getCarrera('ingenieria-ti')!;
+const cInd = getCarrera('ingenieria-industrial')!;
+const cElec = getCarrera('ingenieria-electrica')!;
+
+function formatUnit(malla: typeof cTI.malla, index: number): string {
+  const unit = malla[index];
+  if (!unit) return '';
+  return `${unit.unidad} (${unit.semestres}): ${unit.materias.join(', ')}.`;
 }
 
 const CAREER_DETAILS: Record<'ti' | 'industrial' | 'electrica', CareerDetail> = {
   ti: {
     id: 'ti',
     nombre: 'Ingeniería en Tecnologías de la Información',
-    href: '/carreras/ingenieria-ti',
-    duracion: '8 semestres',
-    modalidad: 'Presencial',
-    campus: 'Campus Quito',
-    titulo: 'Ingeniero/a en Tecnologías de la Información',
-    resumen:
-      'Ingeniería en Tecnologías de la Información dura 8 semestres en modalidad presencial en el Campus Quito. Lidera la transformación digital mediante bases de datos, redes de telecomunicación, ciencia de datos y ciberseguridad empresarial.',
-    perfil:
-      'Perfil profesional de Tecnologías de la Información: el graduado es capaz de proteger activos digitales y datos corporativos mediante ciberseguridad, y de diseñar y administrar conectividad y sistemas de red empresariales.',
-    mallaBasico: 'Nivel Básico (semestres 1 a 3): Fundamentos de Redes, Sistemas Operativos y Arquitectura de Computadores.',
-    mallaProfesional:
-      'Nivel Profesional (semestres 4 a 6): Administración de Servidores, Seguridad de la Información, Bases de Datos Avanzadas y Auditoría Informática.',
-    mallaTitulacion:
-      'Nivel de Titulación (semestres 7 a 8): Gobernanza de TI, Cloud Computing y Trabajo de Titulación.',
-    campoLaboral:
-      'Campo laboral de Tecnologías de la Información: Departamentos de TI y dirección tecnológica (CTO), Consultoría en Ciberseguridad, Administración de Redes y Soporte Corporativo Avanzado.',
+    href: cTI.href,
+    duracion: cTI.duracion,
+    modalidad: cTI.modalidad,
+    campus: `Campus ${cTI.campus}`,
+    titulo: cTI.titulo,
+    resolucionCES: cTI.resolucionCES,
+    creditos: cTI.creditos,
+    asignaturas: cTI.asignaturas,
+    resumen: `${cTI.nombre} dura ${cTI.duracion} en modalidad ${cTI.modalidad.toLowerCase()} (${cTI.creditos} créditos, ${cTI.asignaturas} asignaturas, Resolución CES ${cTI.resolucionCES}) en el Campus Quito. ${cTI.descripcionLarga}`,
+    perfil: `Perfil profesional de Tecnologías de la Información: ${cTI.competencias.map((c) => `${c.titulo} (${c.descripcion})`).join(' ')}`,
+    mallaBasico: formatUnit(cTI.malla, 0),
+    mallaProfesional: formatUnit(cTI.malla, 1),
+    mallaTitulacion: formatUnit(cTI.malla, 2),
+    campoLaboral: `Campo laboral de Tecnologías de la Información: ${cTI.campoLaboral.join('; ')}.`,
+    laboratoriosSoftware: `Laboratorios y software de TI en Campus Quito: ${cTI.laboratorios.join(', ')}. Herramientas: ${cTI.software.join(', ')}.`,
     descripcionVisual:
       'Ilustración 3D y visual de Tecnologías de la Información: muestra un rack de servidores, una red de nodos con flujo de datos y un escudo de ciberseguridad, junto a los laboratorios de cómputo y redes del Campus Quito.',
+    urlOficial: cTI.urlOficial,
     patterns: [
       /\bti\b/,
       /\bt\s+i\b/,
@@ -87,7 +105,8 @@ const CAREER_DETAILS: Record<'ti' | 'industrial' | 'electrica', CareerDetail> = 
       /\bservidores\b/,
       /\bcloud\b/,
       /\bbases de datos\b/,
-      /\bsoftware\b/,
+      /\bdesarrollo de software\b/,
+      /\bingenieria de software\b/,
       /\bciencia de datos\b/,
       /\bcomputacion\b/,
       /\bauditoria informatica\b/,
@@ -96,25 +115,24 @@ const CAREER_DETAILS: Record<'ti' | 'industrial' | 'electrica', CareerDetail> = 
   industrial: {
     id: 'industrial',
     nombre: 'Ingeniería Industrial',
-    href: '/carreras/ingenieria-industrial',
-    duracion: '9 semestres',
-    modalidad: 'Presencial y Semipresencial',
-    campus: 'Campus Quito',
-    titulo: 'Ingeniero/a Industrial',
-    resumen:
-      'Ingeniería Industrial dura 9 semestres en modalidad presencial y semipresencial en el Campus Quito. Optimiza procesos productivos, cadenas de suministro, Lean manufacturing, investigación de operaciones y gestión de calidad.',
-    perfil:
-      'Perfil profesional de Ingeniería Industrial: el graduado es capaz de optimizar procesos para mejorar la eficiencia en manufactura y servicios, y de gestionar equipos multidisciplinarios bajo normas de seguridad industrial.',
-    mallaBasico:
-      'Nivel Básico (semestres 1 a 3): Matemáticas Aplicadas, Física Industrial, Estadística Descriptiva y Dibujo Técnico.',
-    mallaProfesional:
-      'Nivel Profesional (semestres 4 a 7): Investigación de Operaciones, Control de Calidad, Gestión de la Producción, y Logística y Supply Chain.',
-    mallaTitulacion:
-      'Nivel de Titulación (semestres 8 a 9): Formulación de Proyectos, Gestión Ambiental Industrial y Trabajo de Titulación.',
-    campoLaboral:
-      'Campo laboral de Ingeniería Industrial: Gerencia de Operaciones, Consultoría de Calidad, Logística y Distribución, y Seguridad Industrial.',
+    href: cInd.href,
+    duracion: cInd.duracion,
+    modalidad: cInd.modalidad,
+    campus: `Campus ${cInd.campus}`,
+    titulo: cInd.titulo,
+    resolucionCES: cInd.resolucionCES,
+    creditos: cInd.creditos,
+    asignaturas: cInd.asignaturas,
+    resumen: `${cInd.nombre} dura ${cInd.duracion} en modalidad ${cInd.modalidad.toLowerCase()} (${cInd.creditos} créditos, ${cInd.asignaturas} asignaturas, Resolución CES ${cInd.resolucionCES}) en el Campus Quito. ${cInd.descripcionLarga}`,
+    perfil: `Perfil profesional de Ingeniería Industrial: ${cInd.competencias.map((c) => `${c.titulo} (${c.descripcion})`).join(' ')}`,
+    mallaBasico: formatUnit(cInd.malla, 0),
+    mallaProfesional: formatUnit(cInd.malla, 1),
+    mallaTitulacion: formatUnit(cInd.malla, 2),
+    campoLaboral: `Campo laboral de Ingeniería Industrial: ${cInd.campoLaboral.join('; ')}.`,
+    laboratoriosSoftware: `Laboratorios y software de Ingeniería Industrial en Campus Quito: ${cInd.laboratorios.join(', ')}. Herramientas: ${cInd.software.join(', ')}.`,
     descripcionVisual:
       'Ilustración 3D y visual de Ingeniería Industrial: muestra un brazo robótico que mueve cajas por una banda transportadora con engranajes, junto a los talleres de automatización y simulación industrial del Campus Quito.',
+    urlOficial: cInd.urlOficial,
     patterns: [
       /\bindustrial\b/,
       /\bindustria\b/,
@@ -127,30 +145,32 @@ const CAREER_DETAILS: Record<'ti' | 'industrial' | 'electrica', CareerDetail> = 
       /\bproduccion\b/,
       /\bseguridad industrial\b/,
       /\bdibujo tecnico\b/,
+      /\bflexsim\b/,
+      /\biso 9001\b/,
+      /\biso 14001\b/,
     ],
   },
   electrica: {
     id: 'electrica',
     nombre: 'Ingeniería Eléctrica',
-    href: '/carreras/ingenieria-electrica',
-    duracion: '9 semestres',
-    modalidad: 'Presencial',
-    campus: 'Campus Quito',
-    titulo: 'Ingeniero/a Eléctrico',
-    resumen:
-      'Ingeniería Eléctrica dura 9 semestres en modalidad presencial en el Campus Quito. Diseña, implementa y gestiona sistemas de generación, transmisión y distribución de energía eléctrica, redes inteligentes y energías renovables.',
-    perfil:
-      'Perfil profesional de Ingeniería Eléctrica: el graduado es capaz de proyectar y mantener redes de alta y media tensión en sistemas de potencia, e integrar energías renovables limpias a la matriz energética nacional.',
-    mallaBasico:
-      'Nivel Básico (semestres 1 a 3): Circuitos Eléctricos I y II, Física y Electromagnetismo, y Matemáticas Avanzadas.',
-    mallaProfesional:
-      'Nivel Profesional (semestres 4 a 7): Máquinas Eléctricas, Sistemas de Transmisión, Instalaciones Industriales y Protecciones Eléctricas.',
-    mallaTitulacion:
-      'Nivel de Titulación (semestres 8 a 9): Gestión Energética, Diseño de Subestaciones y Trabajo de Titulación.',
-    campoLaboral:
-      'Campo laboral de Ingeniería Eléctrica: Empresas Eléctricas, Proyectos Hidroeléctricos, Consultoría Energética e Industria y Manufactura.',
+    href: cElec.href,
+    duracion: cElec.duracion,
+    modalidad: cElec.modalidad,
+    campus: `Campus ${cElec.campus}`,
+    titulo: cElec.titulo,
+    resolucionCES: cElec.resolucionCES,
+    creditos: cElec.creditos,
+    asignaturas: cElec.asignaturas,
+    resumen: `${cElec.nombre} (título ${cElec.titulo}) dura ${cElec.duracion} en modalidad ${cElec.modalidad.toLowerCase()} (${cElec.creditos} créditos, ${cElec.asignaturas} asignaturas, Resolución CES ${cElec.resolucionCES}) en el Campus Quito. ${cElec.descripcionLarga}`,
+    perfil: `Perfil profesional de Ingeniería Eléctrica: ${cElec.competencias.map((c) => `${c.titulo} (${c.descripcion})`).join(' ')}`,
+    mallaBasico: formatUnit(cElec.malla, 0),
+    mallaProfesional: formatUnit(cElec.malla, 1),
+    mallaTitulacion: formatUnit(cElec.malla, 2),
+    campoLaboral: `Campo laboral de Ingeniería Eléctrica: ${cElec.campoLaboral.join('; ')}.`,
+    laboratoriosSoftware: `Laboratorios y software de Ingeniería Eléctrica en Campus Quito: ${cElec.laboratorios.join(', ')}. Herramientas: ${cElec.software.join(', ')}.`,
     descripcionVisual:
       'Ilustración 3D y visual de Ingeniería Eléctrica: muestra una torre de alta tensión con líneas energizadas, un aerogenerador y un panel solar, representando la generación limpia y las redes eléctricas inteligentes.',
+    urlOficial: cElec.urlOficial,
     patterns: [
       /\belectric[ao]s?\b/,
       /\belectricidad\b/,
@@ -165,12 +185,16 @@ const CAREER_DETAILS: Record<'ti' | 'industrial' | 'electrica', CareerDetail> = 
       /\btransmision\b/,
       /\balta tension\b/,
       /\bpanel(es)? solar(es)?\b/,
+      /\bpowerfactory\b/,
+      /\bpvsyst\b/,
+      /\btia portal\b/,
+      /\bsmart grids?\b/,
     ],
   },
 };
 
 const carrerasResumen = CARRERAS.map(
-  (c) => `${c.nombre} (${c.duracion}, ${c.modalidad.toLowerCase()})`
+  (c) => `${c.nombre} (${c.duracion}, ${c.modalidad.toLowerCase()}, ${c.creditos} créditos, CES ${c.resolucionCES})`
 ).join('; ');
 
 const tramitesResumen = TRAMITES.map((t) => `${t.nombre} (${t.duracion})`).join(', ');
@@ -180,8 +204,21 @@ export const TOPICS: Record<string, AssistantTopic> = {
     id: 'carreras',
     label: 'Las 3 ingenierías',
     voicePrompt: '¿Qué carreras de ingeniería ofrece la facultad en Quito?',
-    keywords: ['carrera', 'carreras', 'oferta', 'oferta academica', 'estudiar', 'ingenierias', 'que carreras', 'todas las ingenierias', 'facultad'],
-    answer: `La Facultad de Ingenierías ofrece tres carreras oficiales en el Campus Quito: ${carrerasResumen}. Puedes preguntarme por la malla curricular, materias, perfil profesional, duración o campo laboral de cualquiera de las tres.`,
+    keywords: [
+      'carrera',
+      'carreras',
+      'oferta',
+      'oferta academica',
+      'estudiar',
+      'ingenierias',
+      'que carreras',
+      'todas las ingenierias',
+      'facultad',
+      'ces',
+      'resolucion',
+      'creditos',
+    ],
+    answer: `La Facultad de Ingenierías ofrece tres carreras oficiales en el Campus Quito: ${carrerasResumen}. Puedes preguntarme por la malla curricular, créditos, resolución CES, laboratorios, software, perfil profesional o campo laboral de cualquiera de las tres.`,
     links: [
       { label: 'Tecnologías de la Información', href: '/carreras/ingenieria-ti' },
       { label: 'Ingeniería Industrial', href: '/carreras/ingenieria-industrial' },
@@ -244,23 +281,41 @@ export const TOPICS: Record<string, AssistantTopic> = {
     id: 'videos',
     label: 'Videos y multimedia',
     voicePrompt: 'Describe los recursos audiovisuales y eventos de la facultad',
-    keywords: ['video', 'videos', 'audiovisual', 'multimedia', 'recorrido', 'ingeniax', 'eventos'],
+    keywords: ['video', 'videos', 'audiovisual', 'multimedia', 'recorrido', 'ingeniax', 'eventos', 'tutorial', 'tutoriales'],
     answer:
-      'Contenido audiovisual: la facultad difunde cápsulas informativas y testimonios estudiantiles sobre proyectos de vinculación comunitaria, ferias tecnológicas INGENIAX y prácticas en laboratorios especializados de las tres ingenierías.',
-    links: [{ label: 'Ver carreras y novedades', href: '/carreras' }],
-    followUps: ['fotos', 'carreras'],
+      'Contenido audiovisual: la facultad difunde cápsulas sobre proyectos de vinculación, ferias INGENIAX y laboratorios, además de tres videotutoriales oficiales dentro del trámite de Titulación: carga del Abstract en el SGA, informe de tutorías y comprobación de firmas digitales en FIRMA.EC.',
+    links: [
+      { label: 'Ver tutoriales en Titulación', href: '/tramites/titulacion' },
+      { label: 'Ver carreras y novedades', href: '/carreras' },
+    ],
+    followUps: ['titulacion', 'fotos', 'carreras'],
   },
   documentos: {
     id: 'documentos',
-    label: 'Resumen de documentos',
-    voicePrompt: '¿Qué documentos y reglamentos puedes resumirme?',
-    keywords: ['documento', 'documentos', 'reglamento', 'reglamentos', 'normativa', 'manual', 'guia', 'resumen'],
-    answer: `Puedo resumirte en audio claro las mallas curriculares completas de las 3 ingenierías (TI, Industrial y Eléctrica) y los 6 trámites oficiales: ${tramitesResumen}. Solo dime qué carrera o trámite necesitas.`,
-    links: [
-      { label: 'Trámites y Reglamentos', href: '/tramites' },
-      { label: 'Oferta de Carreras', href: '/carreras' },
+    label: 'Documentos y normativa',
+    voicePrompt: '¿Qué documentos oficiales y reglamentos están disponibles?',
+    keywords: [
+      'documento',
+      'documentos',
+      'reglamento',
+      'reglamentos',
+      'normativa',
+      'manual',
+      'guia',
+      'resumen',
+      'legal',
+      'plantilla',
+      'plantillas',
+      'acta',
+      'formatos',
     ],
-    followUps: ['ti', 'industrial', 'electrica', 'titulacion'],
+    answer: `Documentos y normativa oficial disponibles: el repositorio Legal Indoamérica (estatutos, Reglamento de Régimen Académico, titulación, prácticas y vinculación), la guía oficial de formatos Word y PDF, la plantilla de presentación UTI, el acta de predefensa y el aplicativo FIRMA.EC. Además puedo resumirte por voz las mallas oficiales CES de las 3 ingenierías y los 6 trámites: ${tramitesResumen}.`,
+    links: [
+      { label: 'Legal Indoamérica (oficial)', href: DOCUMENTOS_OFICIALES[0].href },
+      { label: 'Formatos de Titulación', href: '/tramites/titulacion' },
+      { label: 'Trámites Estudiantiles', href: '/tramites' },
+    ],
+    followUps: ['titulacion', 'ti', 'industrial', 'electrica'],
   },
   matriculas: {
     id: 'matriculas',
@@ -268,7 +323,7 @@ export const TOPICS: Record<string, AssistantTopic> = {
     voicePrompt: '¿Cómo funciona el proceso de matrículas?',
     keywords: ['matricula', 'matriculas', 'matricularme', 'ordinaria', 'extraordinaria', 'pago', 'inscripcion', 'arancel'],
     answer:
-      'Existen matrículas ordinarias, extraordinarias y especiales. El trámite toma de 3 a 5 días y requiere estar al día en pagos y sin novedades académicas pendientes.',
+      'Existen matrículas ordinarias, extraordinarias (con recargo del 10 %) y especiales. El proceso dura de 3 a 5 días en 4 pasos: ingresar al SGA, seleccionar tus asignaturas por nivel y paralelo, generar la orden de pago y legalizar el pago. Requiere haber aprobado el nivel anterior, no tener deudas pendientes y completar la ficha socioeconómica.',
     links: [{ label: 'Proceso de matrícula', href: '/tramites/matriculas' }],
     followUps: ['horarios', 'faltas', 'carreras'],
   },
@@ -278,52 +333,103 @@ export const TOPICS: Record<string, AssistantTopic> = {
     voicePrompt: '¿Cómo consulto mis horarios de clases?',
     keywords: ['horario', 'horarios', 'clases', 'aulas', 'paralelo', 'cruce'],
     answer:
-      'Los horarios se publican por carrera, nivel y paralelo al inicio de cada periodo académico. Si tienes un cruce de asignaturas, puedes solicitar ajuste antes del cierre de matrículas.',
+      'Los horarios se publican por carrera, nivel y paralelo al inicio de cada periodo académico en la sección Trámites > Horarios. Si detectas un cruce de asignaturas, debes comunicarlo a la coordinación de tu carrera antes del cierre de matrículas.',
     links: [{ label: 'Horarios académicos', href: '/tramites/horarios' }],
     followUps: ['matriculas', 'contacto', 'carreras'],
   },
   titulacion: {
     id: 'titulacion',
     label: 'Requisitos de titulación',
-    voicePrompt: '¿Cuáles son las modalidades de titulación?',
-    keywords: ['titulacion', 'grado', 'titularme', 'graduarme', 'complexivo', 'tesis', 'integracion curricular', 'articulo'],
+    voicePrompt: '¿Cuáles son las modalidades y pasos de titulación?',
+    keywords: [
+      'titulacion',
+      'grado',
+      'titularme',
+      'graduarme',
+      'complexivo',
+      'tesis',
+      'integracion curricular',
+      'articulo',
+      'par lector',
+      'firma',
+      'firma ec',
+      'predefensa',
+      'defensa',
+      'abstract',
+    ],
     answer:
-      'Existen tres modalidades de titulación para todas las carreras de la facultad: Trabajo de Integración Curricular, Examen Complexivo y Artículo Científico. El trámite dura aproximadamente un semestre desde su registro oficial.',
-    links: [{ label: 'Trámite de titulación', href: '/tramites/titulacion' }],
-    followUps: ['practicas', 'contacto', 'carreras'],
+      'Existen tres modalidades de titulación (Trabajo de Integración Curricular, Examen Complexivo y Artículo Científico) en 5 pasos oficiales: 1) cargar Abstract y Resumen en el SGA; 2) solicitar Par Lector enviando Word/PDF e Informe de Tutorías al 100 % a blancatopon@uti.edu.ec y cristhianpalomino@uti.edu.ec (5 días de revisión); 3) aplicar correcciones (5 días) y recopilar firmas electrónicas validadas obligatoriamente en FIRMA.EC; 4) realizar predefensa y enviar el acta a blancatopon@uti.edu.ec; 5) defensa final (presentarse 30 min antes y entregar CD con firmas validadas).',
+    links: [
+      { label: 'Paso a paso de Titulación', href: '/tramites/titulacion' },
+      { label: 'Descargar FIRMA.EC', href: 'https://www.firmadigital.gob.ec/descargar-firmaec/' },
+    ],
+    followUps: ['documentos', 'practicas', 'contacto'],
   },
   faltas: {
     id: 'faltas',
     label: 'Justificar una falta',
     voicePrompt: '¿Cómo justifico una inasistencia o falta?',
-    keywords: ['falta', 'faltas', 'justificar', 'inasistencia', 'medico', 'permiso', 'certificado', '72 horas'],
+    keywords: [
+      'falta',
+      'faltas',
+      'justificar',
+      'inasistencia',
+      'medico',
+      'permiso',
+      'certificado',
+      '72 horas',
+      'galindo',
+      'palomino',
+      '5 dolares',
+    ],
     answer:
-      'Dispones de 72 horas hábiles desde la inasistencia para ingresar la solicitud oficial de justificación acompañada del respaldo (certificado médico o calamidad doméstica).',
-    links: [{ label: 'Justificación de faltas', href: '/tramites/justificacion-faltas' }],
-    followUps: ['matriculas', 'contacto'],
+      'Para justificar faltas en las tres ingenierías dispones de 72 horas hábiles (3 días) y el arancel es de $5.00 USD: 1) redacta la solicitud firmada en PDF de dos o más hojas dirigida a tu coordinación; 2) valida tu certificado médico presencialmente los sábados de 08:00 a 12:00 o por correo con el Dr. Juan Galindo (juangalindo@uti.edu.ec); 3) sube el PDF único en Solicitudes a Secretaría del SGA asignándolo al Sr. Christian Palomino; 4) cancela los $5.00 USD; y 5) recibe la resolución en 24 a 48 horas laborables.',
+    links: [{ label: 'Guía de Justificación de Faltas', href: '/tramites/justificacion-faltas' }],
+    followUps: ['matriculas', 'contacto', 'carreras'],
   },
   practicas: {
     id: 'practicas',
     label: 'Prácticas y vinculación',
     voicePrompt: '¿Cuántas horas son de prácticas y vinculación?',
-    keywords: ['practica', 'practicas', 'pasantia', 'pasantias', 'vinculacion', 'horas', 'convenio', 'comunitario', '240', '160'],
+    keywords: [
+      'practica',
+      'practicas',
+      'pasantia',
+      'pasantias',
+      'vinculacion',
+      'horas',
+      'convenio',
+      'comunitario',
+      '240',
+      '160',
+      'carta de presentacion',
+    ],
     answer:
-      'En las tres carreras de la facultad se requieren 240 horas de prácticas preprofesionales y 160 horas de vinculación con la sociedad en instituciones con convenio vigente, respaldadas mediante informe final.',
+      'En las tres ingenierías debes completar 240 horas de prácticas preprofesionales (desde 5.º semestre tras aprobar al menos el 50 % de la malla: solicitas carta de presentación en el SGA, cumples las 240 horas en empresa con convenio, seguimiento del tutor y entregas informe final) y 160 horas de vinculación con la sociedad (desde 4.º semestre en proyectos comunitarios aprobados, cerrando con portafolio de evidencias y certificación).',
     links: [
       { label: 'Prácticas preprofesionales', href: '/tramites/practicas' },
       { label: 'Vinculación con la sociedad', href: '/tramites/vinculacion' },
     ],
     followUps: ['titulacion', 'contacto'],
   },
+  accesibilidad: {
+    id: 'accesibilidad',
+    label: 'Accesibilidad y atajos',
+    voicePrompt: '¿Qué atajos de teclado y opciones de accesibilidad tiene este portal?',
+    keywords: ['accesibilidad', 'atajo', 'atajos', 'nvda', 'alto contraste', 'aaa', 'teclado', 'lector de pantalla', 'ciego', 'voz'],
+    answer:
+      'Atajos y funciones de accesibilidad WCAG 2.2 del portal: pulsa Alt + V (o Tab #1 y Enter al abrir la página) para el Modo Voz con micrófono; Alt + A para el Modo Chat; Escape para cerrar sin perder el foco; y el botón «Contraste AAA» en la cabecera para activar alto contraste superior a 12:1.',
+    links: [{ label: 'Preguntas frecuentes', href: '/faq' }],
+    followUps: ['carreras', 'documentos', 'contacto'],
+  },
   contacto: {
     id: 'contacto',
     label: 'Contacto y atención',
     voicePrompt: '¿Cuál es el correo, teléfono y dirección de la facultad?',
     keywords: ['contacto', 'telefono', 'correo', 'ubicacion', 'direccion', 'secretaria', 'atencion'],
-    answer:
-      'Puedes escribir a ingenierias@uti.edu.ec o llamar al (02) 382 6970. La Facultad de Ingenierías en Quito está ubicada en Machala y Sabanilla, sector Quito norte, con atención de lunes a viernes de 08:00 a 17:00.',
+    answer: `Puedes escribir a ${FACULTAD_INFO.correo} o llamar al ${FACULTAD_INFO.telefono}. La ${FACULTAD_INFO.facultad} en Quito está ubicada en ${FACULTAD_INFO.direccion}, con atención de ${FACULTAD_INFO.horario.toLowerCase()}.`,
     links: [
-      { label: 'Enviar correo a secretaría', href: 'mailto:ingenierias@uti.edu.ec' },
+      { label: 'Enviar correo a secretaría', href: `mailto:${FACULTAD_INFO.correo}` },
       { label: 'Preguntas frecuentes (FAQ)', href: '/faq' },
     ],
     followUps: ['carreras', 'matriculas'],
@@ -335,6 +441,7 @@ export const ENTRY_TOPICS = [
   'industrial',
   'electrica',
   'carreras',
+  'documentos',
   'fotos',
   'horarios',
   'titulacion',
@@ -379,18 +486,22 @@ function resolveCareerIntent(clean: string): AssistantResponse | null {
   if (asksAllCareers && matchedCareers.length !== 1) {
     const asksMalla = /\b(malla|materias|pensum|asignaturas)\b/.test(clean);
     const asksCampo = /\b(campo laboral|trabajo|trabajar|salidas|empleo)\b/.test(clean);
-    const asksDuracion = /\b(duracion|dura|semestres|anos|modalidad)\b/.test(clean);
+    const asksDuracion = /\b(duracion|dura|semestres|anos|modalidad|creditos|ces|resolucion)\b/.test(clean);
+    const asksLabs = /\b(laboratorio|laboratorios|software|herramientas)\b/.test(clean);
 
     let text = TOPICS.carreras.answer;
     if (asksDuracion) {
       text =
-        'Duración y modalidades en Campus Quito: Tecnologías de la Información dura 8 semestres (presencial); Ingeniería Industrial dura 9 semestres (presencial y semipresencial); e Ingeniería Eléctrica dura 9 semestres (presencial).';
+        'Duración, créditos y resoluciones CES en Campus Quito (todas duran 8 semestres / 4 años): Tecnologías de la Información es presencial (120 créditos, 40 asignaturas, RPC-SE-33-No.101-2021); Ingeniería Industrial es presencial y semipresencial (120 créditos, 46 asignaturas, RPC-SO-33-No.644-2016); e Ingeniería Eléctrica es presencial (134 créditos, 55 asignaturas, RPC-SO-29-No.488-2024).';
     } else if (asksCampo) {
       text =
-        'Campos laborales por carrera: TI trabaja en ciberseguridad, redes y dirección tecnológica; Industrial en gerencia de operaciones, calidad, logística y seguridad industrial; y Eléctrica en empresas eléctricas, proyectos hidroeléctricos, consultoría energética e industria.';
+        'Campos laborales por carrera: TI trabaja en ciberseguridad, redes, desarrollo, ciencia de datos y dirección tecnológica; Industrial en gerencia de operaciones, Lean, calidad ISO, logística y seguridad industrial; y Eléctrica en empresas eléctricas, renovables, subestaciones, automatización PLC y redes inteligentes.';
+    } else if (asksLabs) {
+      text =
+        'Laboratorios y software en Campus Quito: TI cuenta con laboratorios de redes, ciberseguridad y cómputo (Python, Linux, Docker, Cisco); Industrial con procesos, automatización y metrología (FlexSim, AutoCAD, SolidWorks, Minitab); y Eléctrica con máquinas eléctricas, sistemas de potencia y renovables (AutoCAD Electrical, PowerFactory, PVsyst, MATLAB y TIA Portal).';
     } else if (asksMalla) {
       text =
-        'Las tres carreras cuentan con malla curricular dividida en Nivel Básico, Profesional y de Titulación: TI (8 semestres: redes, seguridad, bases de datos y cloud), Industrial (9 semestres: operaciones, calidad, logística y proyectos) y Eléctrica (9 semestres: circuitos, máquinas eléctricas, transmisión y subestaciones). Dime cuál carrera quieres que te lea en detalle.';
+        'Las tres carreras tienen 8 niveles divididos en Unidad Básica, Profesional e Integración Curricular: TI (120 créditos: programación, redes, ciberseguridad, bases de datos, IA y cloud), Industrial (120 créditos: procesos, investigación de operaciones, Lean, ISO 9001/14001 y logística) y Eléctrica (134 créditos: circuitos, máquinas eléctricas, potencia, PLC, subestaciones y renovables). Dime cuál carrera quieres escuchar en detalle.';
     }
     return {
       text,
@@ -401,22 +512,35 @@ function resolveCareerIntent(clean: string): AssistantResponse | null {
     };
   }
 
-  // Si no nombró ninguna carrera explícita, pero está dentro de la página de una carrera y pregunta por malla/campo/perfil/duración
+  // Si no nombró ninguna carrera explícita, pero está dentro de la página de una carrera y pregunta por aspecto de carrera
   const asksCareerAspect =
-    /\b(malla|materias|pensum|asignaturas|campo laboral|trabajo|trabajar|empleo|perfil|competencias|duracion|dura|semestres|modalidad|titulo)\b/.test(
+    /\b(malla|materias|pensum|asignaturas|campo laboral|trabajo|trabajar|empleo|perfil|competencias|duracion|dura|semestres|modalidad|titulo|creditos|ces|resolucion|laboratorios|software)\b/.test(
       clean
     );
   const career = matchedCareers.length === 1 ? matchedCareers[0] : asksCareerAspect ? getCurrentPageCareer() : null;
   if (!career) return null;
 
   const otherCareers = (['ti', 'industrial', 'electrica'] as const).filter((id) => id !== career.id);
-  const links: AssistantLink[] = [{ label: `Ir a ${career.nombre}`, href: career.href }];
+  const links: AssistantLink[] = [
+    { label: `Ir a ${career.nombre}`, href: career.href },
+    { label: 'Ficha oficial UTI', href: career.urlOficial },
+  ];
 
   if (/\b(campo laboral|trabajo|trabajar|salidas|empleo|donde trabajo)\b/.test(clean)) {
     return {
       text: career.campoLaboral,
       links,
       followUps: [...otherCareers, 'horarios', 'matriculas'],
+      engine: 'nivel1-local',
+      grounded: true,
+    };
+  }
+
+  if (/\b(laboratorio|laboratorios|software|herramientas|programas|simuladores|flexsim|powerfactory|pvsyst|tia portal|cisco|docker)\b/.test(clean)) {
+    return {
+      text: career.laboratoriosSoftware,
+      links,
+      followUps: [...otherCareers, 'fotos', 'carreras'],
       engine: 'nivel1-local',
       grounded: true,
     };
@@ -432,9 +556,12 @@ function resolveCareerIntent(clean: string): AssistantResponse | null {
     };
   }
 
-  if (/\b(duracion|dura|semestres|anos|modalidad|campus|titulo|presencial|semipresencial)\b/.test(clean) && !/\b(malla|materias|pensum|asignaturas)\b/.test(clean)) {
+  if (
+    /\b(duracion|dura|semestres|anos|modalidad|campus|titulo|presencial|semipresencial|creditos|ces|resolucion)\b/.test(clean) &&
+    !/\b(malla|materias|pensum|asignaturas)\b/.test(clean)
+  ) {
     return {
-      text: `${career.nombre} se imparte en el ${career.campus}, tiene una duración de ${career.duracion} en modalidad ${career.modalidad.toLowerCase()}, y otorga el título de ${career.titulo}.`,
+      text: `${career.nombre} se imparte en el ${career.campus}, dura ${career.duracion} en modalidad ${career.modalidad.toLowerCase()}, comprende ${career.creditos} créditos y ${career.asignaturas} asignaturas oficiales (Resolución CES ${career.resolucionCES}), y otorga el título de ${career.titulo}.`,
       links,
       followUps: [...otherCareers, 'matriculas', 'horarios'],
       engine: 'nivel1-local',
@@ -454,7 +581,7 @@ function resolveCareerIntent(clean: string): AssistantResponse | null {
 
   if (/\b(malla|materias|pensum|asignaturas|basico|profesional|semestre)\b/.test(clean)) {
     return {
-      text: `Malla curricular de ${career.nombre} (${career.duracion}, ${career.modalidad.toLowerCase()}): ${career.mallaBasico} ${career.mallaProfesional} ${career.mallaTitulacion}`,
+      text: `Malla curricular de ${career.nombre} (${career.duracion}, ${career.creditos} créditos, CES ${career.resolucionCES}): ${career.mallaBasico} ${career.mallaProfesional} ${career.mallaTitulacion}`,
       links,
       followUps: [...otherCareers, 'horarios', 'matriculas'],
       engine: 'nivel1-local',
@@ -464,7 +591,7 @@ function resolveCareerIntent(clean: string): AssistantResponse | null {
 
   // Respuesta completa por defecto para la carrera consultada
   return {
-    text: `${career.resumen} ${career.perfil} ${career.campoLaboral}`,
+    text: `${career.resumen} ${career.campoLaboral}`,
     links,
     followUps: [...otherCareers, 'horarios', 'matriculas'],
     engine: 'nivel1-local',
@@ -474,7 +601,12 @@ function resolveCareerIntent(clean: string): AssistantResponse | null {
 
 /** Guardrail LOPDP y control de dominio: rechaza datos privados/SGA y carreras ajenas sin alucinar */
 function checkOutOfScopeGuardrail(clean: string): AssistantResponse | null {
-  if (/\b(contrasena|clave|password|notas|calificaciones|promedio|sga|expediente|cedula|celular personal|numero personal)\b/.test(clean)) {
+  if (
+    /\b(contrasena|clave|password|notas|calificaciones|promedio|mi sga|cuenta del sga|expediente|cedula|celular personal|numero personal)\b/.test(
+      clean
+    ) ||
+    (/\bsga\b/.test(clean) && /\b(mis|mi|nota|clave|acceso|entrar|ingresar|recuperar|ver)\b/.test(clean))
+  ) {
     return {
       text: 'No dispongo de ese dato porque este asistente opera de forma anónima (LOPDP) y no tiene acceso a contraseñas, calificaciones ni cuentas privadas del SGA. Para soporte institucional escribe a ingenierias@uti.edu.ec.',
       links: [
@@ -486,7 +618,11 @@ function checkOutOfScopeGuardrail(clean: string): AssistantResponse | null {
       grounded: true,
     };
   }
-  if (/\b(medicina|veterinaria|derecho|psicologia|arquitectura|enfermeria|odontologia|administracion de empresas|contabilidad)\b/.test(clean)) {
+  if (
+    /\b(medicina|veterinaria|derecho|psicologia|arquitectura|enfermeria|odontologia|administracion de empresas|contabilidad)\b/.test(
+      clean
+    )
+  ) {
     return {
       text: 'No dispongo de ese dato en esta facultad: la Facultad de Ingenierías en Campus Quito ofrece únicamente Ingeniería en Tecnologías de la Información, Ingeniería Industrial e Ingeniería Eléctrica. Para otras facultades escribe a ingenierias@uti.edu.ec.',
       links: [
@@ -522,7 +658,7 @@ export function resolveLocalQuery(rawQuery: string): {
     return { topic: null, careerResponse, score: 12 };
   }
 
-  // 2. Resolver trámites, fotos, videos, documentos y contacto con coincidencia exacta de palabras
+  // 2. Resolver trámites, fotos, videos, documentos, accesibilidad y contacto con coincidencia exacta de palabras
   let bestTopic: AssistantTopic | null = null;
   let bestScore = 0;
 
@@ -546,16 +682,20 @@ export function resolveLocalQuery(rawQuery: string): {
   return { topic: bestScore >= 3 ? bestTopic : null, careerResponse: null, score: bestScore };
 }
 
-/** Construye los fragmentos oficiales (RAG ligero) de las 3 carreras y 6 trámites para el Nivel 2 */
+/** Construye los fragmentos oficiales (RAG ligero) de las 3 carreras, 6 trámites y documentos para el Nivel 2 */
 function buildRagContext(rawQuery: string): string {
   const clean = normalizeText(rawQuery);
   const chunks: string[] = [
     `Carreras oficiales Campus Quito: ${carrerasResumen}.`,
-    `TI: ${CAREER_DETAILS.ti.resumen} ${CAREER_DETAILS.ti.mallaBasico} ${CAREER_DETAILS.ti.mallaProfesional} ${CAREER_DETAILS.ti.mallaTitulacion} ${CAREER_DETAILS.ti.campoLaboral}`,
-    `Industrial: ${CAREER_DETAILS.industrial.resumen} ${CAREER_DETAILS.industrial.mallaBasico} ${CAREER_DETAILS.industrial.mallaProfesional} ${CAREER_DETAILS.industrial.mallaTitulacion} ${CAREER_DETAILS.industrial.campoLaboral}`,
-    `Eléctrica: ${CAREER_DETAILS.electrica.resumen} ${CAREER_DETAILS.electrica.mallaBasico} ${CAREER_DETAILS.electrica.mallaProfesional} ${CAREER_DETAILS.electrica.mallaTitulacion} ${CAREER_DETAILS.electrica.campoLaboral}`,
+    `TI: ${CAREER_DETAILS.ti.resumen} ${CAREER_DETAILS.ti.mallaBasico} ${CAREER_DETAILS.ti.mallaProfesional} ${CAREER_DETAILS.ti.mallaTitulacion} ${CAREER_DETAILS.ti.campoLaboral} ${CAREER_DETAILS.ti.laboratoriosSoftware}`,
+    `Industrial: ${CAREER_DETAILS.industrial.resumen} ${CAREER_DETAILS.industrial.mallaBasico} ${CAREER_DETAILS.industrial.mallaProfesional} ${CAREER_DETAILS.industrial.mallaTitulacion} ${CAREER_DETAILS.industrial.campoLaboral} ${CAREER_DETAILS.industrial.laboratoriosSoftware}`,
+    `Eléctrica: ${CAREER_DETAILS.electrica.resumen} ${CAREER_DETAILS.electrica.mallaBasico} ${CAREER_DETAILS.electrica.mallaProfesional} ${CAREER_DETAILS.electrica.mallaTitulacion} ${CAREER_DETAILS.electrica.campoLaboral} ${CAREER_DETAILS.electrica.laboratoriosSoftware}`,
     `Trámites oficiales: ${tramitesResumen}.`,
-    'Contacto oficial: ingenierias@uti.edu.ec | Teléfono: (02) 382 6970 | Dirección: Machala y Sabanilla, Quito.',
+    `Titulación: ${TOPICS.titulacion.answer}`,
+    `Faltas: ${TOPICS.faltas.answer}`,
+    `Prácticas y Vinculación: ${TOPICS.practicas.answer}`,
+    `Documentos oficiales: ${TOPICS.documentos.answer}`,
+    `Contacto oficial: ${FACULTAD_INFO.correo} | Teléfono: ${FACULTAD_INFO.telefono} | Dirección: ${FACULTAD_INFO.direccion}.`,
   ];
   const local = resolveLocalQuery(clean);
   if (local.careerResponse) chunks.unshift(`Respuesta directa verificada: ${local.careerResponse.text}`);
@@ -564,7 +704,7 @@ function buildRagContext(rawQuery: string): string {
 }
 
 const FALLBACK_RESPONSE: AssistantResponse = {
-  text: 'No dispongo de ese dato en la base verificada de la Facultad de Ingenierías. Puedes preguntarme por Ingeniería en TI, Ingeniería Industrial, Ingeniería Eléctrica, sus mallas, campo laboral, fotos del portal o los 6 trámites, o escribir a ingenierias@uti.edu.ec.',
+  text: 'No dispongo de ese dato en la base verificada de la Facultad de Ingenierías. Puedes preguntarme por Ingeniería en TI, Ingeniería Industrial, Ingeniería Eléctrica, sus mallas, créditos, resoluciones CES, laboratorios, fotos del portal o los 6 trámites, o escribir a ingenierias@uti.edu.ec.',
   links: [
     { label: 'Ingeniería en TI', href: '/carreras/ingenieria-ti' },
     { label: 'Ingeniería Industrial', href: '/carreras/ingenieria-industrial' },

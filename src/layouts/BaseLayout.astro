@@ -54,12 +54,15 @@ const { title, description, image, type, grain = true } = Astro.props;
       Activar Asistente de Voz con IA (Alt + V)
     </button>
     <a href="#main" class="skip-link">Saltar al contenido principal</a>
+    <div id="route-announcer" aria-live="polite" aria-atomic="true" class="sr-only"></div>
     <div class="scroll-progress" aria-hidden="true"></div>
 
     <slot />
 
     <script>
       import { initMotion, teardownMotion } from '../scripts/motion';
+
+      let hasLoadedInitialPage = false;
 
       // Mantiene la lectura del botón Tab #1 exclusivamente a cargo del lector de pantalla (NVDA/Narrador)
       // para evitar solapamiento auditivo con speechSynthesis.
@@ -72,10 +75,30 @@ const { title, description, image, type, grain = true } = Astro.props;
         });
       }
 
+      // En transiciones SPA (<ClientRouter />), anuncia el nuevo título a NVDA y posiciona el foco en #main
+      function announceRouteChange() {
+        if (!hasLoadedInitialPage) {
+          hasLoadedInitialPage = true;
+          return;
+        }
+        const announcer = document.getElementById('route-announcer');
+        if (announcer) {
+          announcer.textContent = '';
+          window.setTimeout(() => {
+            announcer.textContent = `Página cargada: ${document.title}`;
+          }, 80);
+        }
+        const main = document.getElementById('main');
+        if (main && (!window.location.hash || window.location.hash === '#main')) {
+          main.focus({ preventScroll: true });
+        }
+      }
+
       // Primera carga y cada navegación con transiciones de vista
       document.addEventListener('astro:page-load', () => {
         initMotion();
         bindSkipVoice();
+        announceRouteChange();
       });
       document.addEventListener('astro:before-swap', teardownMotion);
 

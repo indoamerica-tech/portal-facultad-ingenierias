@@ -3,47 +3,65 @@ import PageLayout from '../layouts/PageLayout.astro';
 import PageHero from '../components/sections/PageHero.astro';
 import Icon from '../components/ui/Icon.astro';
 
-/* Preguntas centradas en los trámites, que es el alcance de esta fase.
-   Las de admisiones quedan fuera hasta que se incorpore esa sección. */
 const faqs = [
   {
-    q: "¿Qué carreras se imparten en el campus Quito?",
-    a: "Ingeniería Industrial (presencial y semipresencial), Tecnologías de la Información e Ingeniería Eléctrica. Cada carrera tiene su propia página con la malla, los eventos y las noticias que le corresponden."
+    q: "¿Qué carreras de ingeniería se imparten en el Campus Quito y cuál es su aprobación del CES?",
+    a: "La Facultad de Ingenierías imparte tres carreras oficiales en el Campus Quito, todas con duración de 8 semestres (4 años): Ingeniería en Tecnologías de la Información (presencial, 120 créditos, 40 asignaturas, Resolución CES RPC-SE-33-No.101-2021), Ingeniería Industrial (presencial y semipresencial, 120 créditos, 46 asignaturas, Resolución CES RPC-SO-33-No.644-2016) e Ingeniería Eléctrica / Electricidad (presencial, 134 créditos, 55 asignaturas, Resolución CES RPC-SO-29-No.488-2024)."
   },
   {
-    q: "¿Qué opciones de titulación existen?",
-    a: "Ofrecemos tres modalidades de titulación: Trabajo de Integración Curricular (Tesis), Examen de Grado de Carácter Complexivo y Artículo Científico. El detalle de cada una está en el trámite de Titulación."
+    q: "¿Qué opciones y pasos principales existen para titularse?",
+    a: "Existen tres modalidades de titulación: Trabajo de Integración Curricular (Tesis), Examen de Grado de Carácter Complexivo y Artículo Científico. El flujo oficial consta de cinco pasos: registro del Abstract en el SGA, asignación de Par Lector (envío a blancatopon@uti.edu.ec y cristhianpalomino@uti.edu.ec con 5 días de revisión), corrección y firmas electrónicas validadas obligatoriamente en FIRMA.EC, solicitud de predefensa y defensa final ante el tribunal."
   },
   {
-    q: "¿Cuánto tiempo tengo para justificar una falta?",
-    a: "Tienes 72 horas hábiles desde la inasistencia para presentar la justificación con su documento de respaldo. Pasado ese plazo la solicitud no procede."
+    q: "¿Cuánto tiempo tengo y cuánto cuesta justificar una falta?",
+    a: "Dispones de 72 horas hábiles (3 días) desde la inasistencia para presentar tu solicitud en PDF y respaldos en el SGA (asignando el trámite al Sr. Christian Palomino). El arancel administrativo es de $5.00 USD y la resolución se emite en 24 a 48 horas laborables."
   },
   {
-    q: "¿Dónde consulto el horario de clases?",
-    a: "En el trámite de Horarios encuentras el horario vigente por carrera, nivel y paralelo, junto con las fechas en que se publica cada periodo."
+    q: "¿Cómo valido un certificado médico para justificar inasistencias?",
+    a: "Puedes sellarlo presencialmente con el médico institucional los sábados de 08:00 a 12:00 en el campus, o solicitar la validación virtual enviando el certificado al correo del Dr. Juan Galindo (juangalindo@uti.edu.ec) dentro de los 3 días posteriores a la inasistencia."
   },
   {
-    q: "¿Cuántas horas de prácticas y vinculación debo completar?",
-    a: "240 horas de prácticas preprofesionales y 160 horas de vinculación con la sociedad. Ambas se realizan en instituciones con convenio vigente y se cierran con un informe final."
+    q: "¿Dónde consulto el horario de clases y qué hago si tengo cruce de materias?",
+    a: "En la sección Trámites > Horarios se publican los horarios vigentes por carrera, nivel y paralelo. Si detectas un cruce de asignaturas, comunícalo a la coordinación de tu carrera antes del cierre del periodo de matrículas."
+  },
+  {
+    q: "¿Cuántas horas de prácticas preprofesionales y vinculación debo completar?",
+    a: "Todas las carreras de la facultad requieren 240 horas de prácticas preprofesionales (aplicables desde 5.º semestre tras aprobar al menos el 50 % de la malla) y 160 horas de vinculación con la sociedad (desde 4.º semestre), ejecutadas en instituciones con convenio vigente y cerradas con informe final."
+  },
+  {
+    q: "¿Con qué laboratorios y software especializado cuenta la facultad?",
+    a: "El Campus Quito dispone de laboratorios de redes, ciberseguridad y cómputo (Python, Linux, Docker, Cisco Packet Tracer), procesos industriales y automatización (FlexSim, AutoCAD, SolidWorks, Minitab), y sistemas de potencia, PLC y energías renovables (AutoCAD Electrical, PowerFactory, PVsyst, MATLAB y TIA Portal)."
+  },
+  {
+    q: "¿Dónde puedo consultar los reglamentos oficiales y formatos de la Universidad Indoamérica?",
+    a: "Los estatutos, el Reglamento de Régimen Académico Interno, la normativa de titulación y las directrices de prácticas y vinculación se publican en el repositorio Legal Indoamérica (www.indoamerica.edu.ec). Además, en la sección Trámites > Titulación están disponibles los enlaces directos a la guía de formatos Word/PDF, la plantilla oficial de defensa, el acta de predefensa y FIRMA.EC."
+  },
+  {
+    q: "¿Cómo funcionan las herramientas de accesibilidad y el Asistente de Voz del portal?",
+    a: "El portal cumple con WCAG 2.2 Nivel AA e incorpora mejoras específicas para personas con discapacidad visual: pulsa Alt + V (o Tab #1 y Enter al abrir la página) para activar el Asistente de Voz con micrófono y lectura en voz alta, Alt + A para el chat textual, Escape para cerrar sin perder el foco, y el botón «Contraste AAA» en la cabecera para activar alto contraste superior a 12:1."
+  },
+  {
+    q: "¿Cuáles son los canales oficiales de contacto de la Facultad de Ingenierías en Quito?",
+    a: "Puedes escribir a ingenierias@uti.edu.ec o llamar al (02) 382 6970. La atención presencial en el Campus Quito (Machala y Sabanilla, Quito Norte) es de lunes a viernes de 08:00 a 17:00."
   }
 ];
 ---
-<PageLayout title="Preguntas Frecuentes" description="Resuelve tus dudas sobre la Facultad de Ingenierías">
+<PageLayout title="Preguntas Frecuentes" description="Resuelve tus dudas oficiales sobre las carreras, trámites, normativa y accesibilidad de la Facultad de Ingenierías de la Universidad Indoamérica.">
   <PageHero
-    eyebrow="Ayuda"
+    eyebrow="Ayuda oficial"
     index="06"
     title="Preguntas frecuentes"
     highlight="frecuentes"
-    lead="Encuentra respuestas rápidas a las consultas más comunes de nuestros estudiantes y aspirantes."
+    lead="Respuestas verificadas sobre las tres ingenierías del Campus Quito, trámites académicos, normativa institucional y accesibilidad del portal."
   />
 
   <div class="container section">
-
+    <h2 class="sr-only">Listado de preguntas frecuentes</h2>
     <div class="faq-list">
       {faqs.map((faq, index) => (
-        <details class="faq-item" data-animate data-animate-delay={index}>
+        <details class="faq-item" data-animate data-animate-delay={index} open={index === 0}>
           <summary class="faq-question">
-            {faq.q}
+            <span>{faq.q}</span>
             <Icon name="chevron-down" class="faq-icon" size={20} />
           </summary>
           <div class="faq-answer">
@@ -57,23 +75,8 @@ const faqs = [
 
 <style>
   .section {
-    padding: var(--space-20) 0;
-    max-width: 800px;
-  }
-  .faq-header {
-    text-align: center;
-    margin-bottom: var(--space-12);
-  }
-  .faq-header h1 {
-    font-size: var(--text-4xl);
-    margin-bottom: var(--space-4);
-  }
-  .text-orange {
-    color: var(--color-orange-500);
-  }
-  .faq-header p {
-    color: var(--text-secondary);
-    font-size: var(--text-lg);
+    padding: var(--space-16) 0 var(--space-20);
+    max-width: 860px;
   }
   .faq-list {
     display: flex;
@@ -98,11 +101,12 @@ const faqs = [
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: var(--space-4);
     padding: var(--space-5) var(--space-6);
     font-weight: 600;
     font-size: var(--text-lg);
     cursor: pointer;
-    list-style: none; /* Hide default arrow */
+    list-style: none;
     user-select: none;
   }
   .faq-question::-webkit-details-marker {
@@ -111,28 +115,18 @@ const faqs = [
   .faq-icon {
     transition: transform var(--transition-base);
     color: var(--text-secondary);
+    flex-shrink: 0;
   }
   details[open] .faq-icon {
     transform: rotate(180deg);
   }
   details[open] .faq-question {
     border-bottom: 1px solid var(--border-color);
-    color: var(--color-orange-500);
+    color: var(--accent-text, #9a3412);
   }
   .faq-answer {
     padding: var(--space-5) var(--space-6);
     color: var(--text-secondary);
     line-height: var(--leading-relaxed);
-    animation: slideDown 0.3s ease-out;
-  }
-  @keyframes slideDown {
-    from {
-      opacity: 0;
-      transform: translateY(-10px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
   }
 </style>

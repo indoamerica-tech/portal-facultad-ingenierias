@@ -25,7 +25,7 @@ const isActive = (href: string) =>
   <!-- Navegación principal -->
   <div class="main-nav">
     <div class="container nav-container">
-      <a href="/" class="logo" aria-label="Inicio — Facultad de Ingenierías">
+      <a href="/" class="logo" aria-label="Universidad Indoamérica — Facultad de Ingenierías, inicio">
         <img src="/marca/uti-logo-color-800.png" alt="Universidad Indoamérica" class="logo-uti logo-uti--color" width="137" height="34" />
         <img src="/marca/uti-logo-light-800.png" alt="Universidad Indoamérica" class="logo-uti logo-uti--claro" width="137" height="34" />
         <span class="logo-sep" aria-hidden="true"></span>
@@ -48,10 +48,10 @@ const isActive = (href: string) =>
         {/* Pastilla que se desliza bajo el enlace señalado (como en INGENIAX) */}
         <span class="nav-pastilla" aria-hidden="true" data-nav-pastilla></span>
         <ul>
-          <li><a href="/" class:list={['nav-link', { 'is-active': isActive('/') }]}>Inicio</a></li>
+          <li><a href="/" class:list={['nav-link', { 'is-active': isActive('/') }]} aria-current={isActive('/') ? 'page' : undefined}>Inicio</a></li>
 
           <li class="has-mega has-mega--narrow">
-            <a href="/carreras" class:list={['nav-link', { 'is-active': isActive('/carreras') }]}>
+            <a href="/carreras" class:list={['nav-link', { 'is-active': isActive('/carreras') }]} aria-current={isActive('/carreras') ? 'page' : undefined}>
               Carreras <Icon name="chevron-down" size={14} class="nav-caret" />
             </a>
             <div class="mega">
@@ -77,7 +77,7 @@ const isActive = (href: string) =>
           </li>
 
           <li class="has-mega has-mega--narrow">
-            <a href="/tramites" class:list={['nav-link', { 'is-active': isActive('/tramites') }]}>
+            <a href="/tramites" class:list={['nav-link', { 'is-active': isActive('/tramites') }]} aria-current={isActive('/tramites') ? 'page' : undefined}>
               Trámites <Icon name="chevron-down" size={14} class="nav-caret" />
             </a>
             <div class="mega">
@@ -100,7 +100,7 @@ const isActive = (href: string) =>
 
           {/* Eventos y Noticias ya no son secciones globales: viven dentro
               de cada carrera, que es donde el estudiante los busca. */}
-          <li><a href="/faq" class:list={['nav-link', { 'is-active': isActive('/faq') }]}>FAQ</a></li>
+          <li><a href="/faq" class:list={['nav-link', { 'is-active': isActive('/faq') }]} aria-current={isActive('/faq') ? 'page' : undefined}>FAQ</a></li>
         </ul>
       </nav>
 
@@ -161,45 +161,62 @@ const isActive = (href: string) =>
 </div>
 
 <script>
+  let cleanupDrawer: (() => void) | null = null;
+
   function initDrawer() {
+    cleanupDrawer?.();
     const drawer = document.querySelector<HTMLElement>('[data-drawer]');
     const toggle = document.querySelector<HTMLButtonElement>('[data-drawer-toggle]');
+    const closeBtn = drawer?.querySelector<HTMLButtonElement>('.drawer__close');
     if (!drawer || !toggle) return;
 
     const open = () => {
       drawer.hidden = false;
-      // Fuerza un reflow para que la transición de entrada se dispare
       void drawer.offsetWidth;
       drawer.classList.add('is-open');
       toggle.setAttribute('aria-expanded', 'true');
       toggle.setAttribute('aria-label', 'Cerrar menú');
       document.body.style.overflow = 'hidden';
+      window.setTimeout(() => closeBtn?.focus(), 60);
     };
 
-    const close = () => {
+    const close = (returnFocus = false) => {
       drawer.classList.remove('is-open');
       toggle.setAttribute('aria-expanded', 'false');
       toggle.setAttribute('aria-label', 'Abrir menú');
       document.body.style.overflow = '';
-      // Espera a que termine la transición antes de ocultarlo del árbol a11y
       window.setTimeout(() => {
         if (!drawer.classList.contains('is-open')) drawer.hidden = true;
       }, 420);
+      if (returnFocus) toggle.focus();
     };
 
-    toggle.addEventListener('click', () =>
-      drawer.classList.contains('is-open') ? close() : open()
-    );
+    const onToggle = () => (drawer.classList.contains('is-open') ? close(true) : open());
+    const onCloseClick = () => close(true);
+    const onLinkClick = () => close(false);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (drawer.classList.contains('is-open')) {
+          close(true);
+        } else if (document.activeElement instanceof HTMLElement && document.activeElement.closest('.has-mega')) {
+          document.activeElement.blur();
+        }
+      }
+    };
 
-    drawer.querySelectorAll('[data-drawer-close]').forEach((el) =>
-      el.addEventListener('click', close)
-    );
-    // Cualquier enlace navega y cierra
-    drawer.querySelectorAll('a').forEach((el) => el.addEventListener('click', close));
+    toggle.addEventListener('click', onToggle);
+    const closeEls = Array.from(drawer.querySelectorAll('[data-drawer-close]'));
+    const linkEls = Array.from(drawer.querySelectorAll('a'));
+    closeEls.forEach((el) => el.addEventListener('click', onCloseClick));
+    linkEls.forEach((el) => el.addEventListener('click', onLinkClick));
+    document.addEventListener('keydown', onKeyDown);
 
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && drawer.classList.contains('is-open')) close();
-    });
+    cleanupDrawer = () => {
+      toggle.removeEventListener('click', onToggle);
+      closeEls.forEach((el) => el.removeEventListener('click', onCloseClick));
+      linkEls.forEach((el) => el.removeEventListener('click', onLinkClick));
+      document.removeEventListener('keydown', onKeyDown);
+    };
   }
 
   document.addEventListener('astro:page-load', initDrawer);

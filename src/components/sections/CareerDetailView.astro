@@ -1,0 +1,451 @@
+---
+import PageLayout from '../../layouts/PageLayout.astro';
+import Icon from '../ui/Icon.astro';
+import Button from '../ui/Button.astro';
+import Card from '../ui/Card.astro';
+import CareerNews from './CareerNews.astro';
+import CareerFigure from '../interactive/CareerFigure.astro';
+import { DOCUMENTOS_OFICIALES, FACULTAD_INFO, type Carrera } from '../../data/site';
+
+interface Props {
+  carrera: Carrera;
+  heroPrefix: string;
+  heroHighlight: string;
+  figureLabel: string;
+}
+
+const { carrera, heroPrefix, heroHighlight, figureLabel } = Astro.props;
+---
+
+<PageLayout
+  title={carrera.nombre}
+  description={`Carrera oficial de ${carrera.nombre} en el Campus Quito de la Universidad Indoamérica. Resolución CES ${carrera.resolucionCES}, ${carrera.duracion}, ${carrera.creditos} créditos.`}
+>
+  <div class="career-hero">
+    <div class="container career-hero__grid">
+      <div class="hero-content">
+        <span class="badge badge-orange">{carrera.modalidad}</span>
+        <h1 class="career-title">
+          {heroPrefix} <span class="text-orange">{heroHighlight}</span>
+        </h1>
+        <p class="career-desc">{carrera.descripcionLarga}</p>
+        <div class="career-meta">
+          <span><Icon name="clock" size={18} /> {carrera.duracion}</span>
+          <span><Icon name="map-pin" size={18} /> Campus {carrera.campus}</span>
+          <span><Icon name="award" size={18} /> {carrera.creditos} créditos · {carrera.asignaturas} asignaturas</span>
+        </div>
+        <div class="career-actions">
+          <Button href="/tramites" variant="primary">Ver trámites</Button>
+          <Button href="#malla-curricular" variant="outline">Malla curricular</Button>
+          <Button href="#novedades" variant="outline">Eventos y noticias</Button>
+        </div>
+      </div>
+      <CareerFigure slug={carrera.slug as 'ingenieria-ti' | 'ingenieria-industrial' | 'ingenieria-electrica'} label={figureLabel} />
+    </div>
+  </div>
+
+  <!-- Ficha Técnica Oficial CES -->
+  <section class="container section-specs" aria-labelledby="ficha-oficial-heading">
+    <h2 id="ficha-oficial-heading" class="sr-only">Ficha oficial de la carrera ante el CES</h2>
+    <dl class="ces-grid">
+      <div class="ces-item">
+        <dt>Título que otorga</dt>
+        <dd>{carrera.titulo}</dd>
+      </div>
+      <div class="ces-item">
+        <dt>Resolución CES</dt>
+        <dd class="mono">{carrera.resolucionCES}</dd>
+      </div>
+      <div class="ces-item">
+        <dt>Duración y carga</dt>
+        <dd>{carrera.duracion} ({carrera.creditos} créditos · {carrera.asignaturas} asignaturas)</dd>
+      </div>
+      <div class="ces-item">
+        <dt>Sedes y modalidad</dt>
+        <dd>{carrera.sedes} · {carrera.modalidad}</dd>
+      </div>
+      <div class="ces-item">
+        <dt>Prácticas preprofesionales</dt>
+        <dd>{carrera.practicasHoras} horas en convenio</dd>
+      </div>
+      <div class="ces-item">
+        <dt>Vinculación con la sociedad</dt>
+        <dd>{carrera.vinculacionHoras} horas comunitarias</dd>
+      </div>
+    </dl>
+  </section>
+
+  <div class="container section">
+    <div class="grid-layout">
+      <div class="main-column">
+        <h2>Perfil Profesional</h2>
+        <p>El profesional graduado en {carrera.nombre} de la Universidad Indoamérica será capaz de:</p>
+        <div class="skills-grid">
+          {carrera.competencias.map((comp) => (
+            <Card class="skill-card">
+              <Icon name={comp.icon} size={24} class="skill-icon" />
+              <h3>{comp.titulo}</h3>
+              <p>{comp.descripcion}</p>
+            </Card>
+          ))}
+        </div>
+
+        <h2 id="malla-curricular" class="mt-12">Malla Curricular por Unidades</h2>
+        <p>
+          Plan de estudios organizado en {carrera.niveles} niveles ({carrera.creditos} créditos y {carrera.asignaturas} asignaturas oficiales) bajo modelo de proyectos formativos:
+        </p>
+        <div class="malla-list">
+          {carrera.malla.map((bloque, idx) => (
+            <details class="malla-item" open={idx === 0}>
+              <summary>
+                <span>{bloque.unidad} ({bloque.semestres})</span>
+                <Icon name="chevron-down" size={18} class="malla-chevron" />
+              </summary>
+              <ul>
+                {bloque.materias.map((m) => (
+                  <li>{m}</li>
+                ))}
+              </ul>
+            </details>
+          ))}
+        </div>
+
+        <h2 class="mt-12">Laboratorios y Herramientas Especializadas</h2>
+        <div class="labs-grid">
+          <Card class="skill-card" glow={false}>
+            <h3>Laboratorios en Campus Quito</h3>
+            <ul class="detail-bullets">
+              {carrera.laboratorios.map((lab) => (
+                <li>{lab}</li>
+              ))}
+            </ul>
+          </Card>
+          <Card class="skill-card" glow={false}>
+            <h3>Software y Tecnologías</h3>
+            <ul class="software-tags">
+              {carrera.software.map((sw) => (
+                <li>{sw}</li>
+              ))}
+            </ul>
+          </Card>
+        </div>
+      </div>
+
+      <aside class="side-column" aria-label={`Información complementaria de ${carrera.nombre}`}>
+        <Card class="info-card" glow={false}>
+          <h2>Campo Laboral</h2>
+          <ul class="campo-list">
+            {carrera.campoLaboral.map((item) => (
+              <li><Icon name="arrow-right" size={16} /> <span>{item}</span></li>
+            ))}
+          </ul>
+
+          <div class="sidebar-divider"></div>
+
+          <h3>Documentos y Enlaces Oficiales</h3>
+          <ul class="docs-list">
+            <li>
+              <a href={carrera.urlOficial} target="_blank" rel="noopener noreferrer">
+                <Icon name="external-link" size={15} />
+                <span>Ficha oficial en indoamerica.edu.ec</span>
+              </a>
+            </li>
+            {DOCUMENTOS_OFICIALES.slice(0, 3).map((doc) => (
+              <li>
+                <a href={doc.href} target="_blank" rel="noopener noreferrer">
+                  <Icon name="file-text" size={15} />
+                  <span>{doc.titulo}</span>
+                </a>
+              </li>
+            ))}
+            <li>
+              <a href="/tramites/titulacion">
+                <Icon name="graduation-cap" size={15} />
+                <span>Instructivo y pasos de Titulación</span>
+              </a>
+            </li>
+          </ul>
+
+          <div class="sidebar-divider"></div>
+
+          <h3>Atención Campus Quito</h3>
+          <p class="contact-small">
+            {FACULTAD_INFO.direccion}.<br />
+            Tel: {FACULTAD_INFO.telefono} · <a href={`mailto:${FACULTAD_INFO.correo}`}>{FACULTAD_INFO.correo}</a>
+          </p>
+        </Card>
+      </aside>
+    </div>
+  </div>
+
+  <CareerNews slug={carrera.slug} />
+</PageLayout>
+
+<style>
+  .career-hero {
+    background-color: var(--bg-tertiary);
+    padding: var(--space-16) 0;
+    border-bottom: 1px solid var(--border-color);
+  }
+  .career-hero .hero-content {
+    max-width: 800px;
+  }
+  .career-title {
+    font-size: var(--text-5xl);
+    margin: var(--space-4) 0;
+  }
+  .text-orange {
+    color: var(--accent-text, #9a3412);
+  }
+  .career-desc {
+    font-size: var(--text-lg);
+    color: var(--text-secondary);
+    margin-bottom: var(--space-6);
+    line-height: var(--leading-relaxed);
+  }
+  .career-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4) var(--space-6);
+    margin-bottom: var(--space-8);
+    color: var(--text-secondary);
+    font-weight: 500;
+  }
+  .career-meta span {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .career-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .section-specs {
+    padding-top: var(--space-10);
+  }
+  .ces-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: var(--space-4);
+    margin: 0;
+  }
+  .ces-item {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: var(--space-4) var(--space-5);
+  }
+  .ces-item dt {
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-secondary);
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .ces-item dd {
+    margin: 0;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .section {
+    padding: var(--space-12) 0 var(--space-16);
+  }
+  .grid-layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-10);
+  }
+  @media (min-width: 992px) {
+    .grid-layout {
+      grid-template-columns: 2fr 1fr;
+    }
+  }
+
+  .main-column h2 {
+    margin-bottom: var(--space-4);
+    font-size: var(--text-3xl);
+  }
+  .main-column p {
+    color: var(--text-secondary);
+    margin-bottom: var(--space-6);
+  }
+  .mt-12 {
+    margin-top: var(--space-12);
+  }
+
+  .skills-grid,
+  .labs-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+  @media (min-width: 640px) {
+    .skills-grid,
+    .labs-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .skill-card {
+    padding: var(--space-6);
+  }
+  .skill-card h3 {
+    margin-bottom: var(--space-2);
+    font-size: var(--text-lg);
+  }
+  .skill-card p {
+    margin-bottom: 0;
+    font-size: var(--text-sm);
+  }
+  .skill-icon {
+    color: var(--accent-text, #9a3412);
+    margin-bottom: var(--space-3);
+  }
+
+  .malla-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  .malla-item {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+  }
+  .malla-item summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--space-4) var(--space-5);
+    font-weight: 600;
+    cursor: pointer;
+    background: var(--bg-tertiary);
+    list-style: none;
+  }
+  .malla-item summary::-webkit-details-marker {
+    display: none;
+  }
+  .malla-chevron {
+    transition: transform var(--transition-base);
+    flex-shrink: 0;
+  }
+  .malla-item[open] .malla-chevron {
+    transform: rotate(180deg);
+  }
+  .malla-item ul {
+    padding: var(--space-4) var(--space-8);
+    list-style: disc;
+    color: var(--text-secondary);
+  }
+  .malla-item li {
+    margin-bottom: var(--space-2);
+  }
+
+  .detail-bullets {
+    padding-left: var(--space-5);
+    list-style: disc;
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+    margin: 0;
+  }
+  .detail-bullets li {
+    margin-bottom: var(--space-2);
+  }
+
+  .software-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .software-tags li {
+    padding: 0.35rem 0.7rem;
+    border-radius: var(--radius-full);
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .info-card {
+    position: sticky;
+    top: 100px;
+  }
+  .info-card h2 {
+    font-size: var(--text-xl);
+    margin-bottom: var(--space-4);
+  }
+  .info-card h3 {
+    font-size: var(--text-base);
+    margin-bottom: var(--space-3);
+  }
+  .campo-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+  .campo-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+  }
+  .campo-list li svg {
+    color: var(--color-purple-500);
+    margin-top: 3px;
+    flex-shrink: 0;
+  }
+
+  .sidebar-divider {
+    height: 1px;
+    background: var(--border-color);
+    margin: var(--space-6) 0;
+  }
+
+  .docs-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+  .docs-list a {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--accent-text, #9a3412);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .docs-list a svg {
+    margin-top: 3px;
+    flex-shrink: 0;
+  }
+
+  .contact-small {
+    margin: 0;
+    font-size: var(--text-xs);
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+  .contact-small a {
+    color: var(--accent-text, #9a3412);
+    font-weight: 600;
+    text-decoration: underline;
+  }
+</style>

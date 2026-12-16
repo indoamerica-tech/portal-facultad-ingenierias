@@ -553,11 +553,28 @@ export default function AssistantWidget() {
                   <p>{voiceTranscript}</p>
                   {lastBotLinks && lastBotLinks.length > 0 && (
                     <div className="voice-links">
-                      {lastBotLinks.map((l) => (
-                        <a key={l.href} href={l.href} className="voice-link-pill">
-                          {l.label}
-                        </a>
-                      ))}
+                      {lastBotLinks.map((l) => {
+                        const isExternal = /^https?:\/\//i.test(l.href);
+                        return (
+                          <a
+                            key={l.href}
+                            href={l.href}
+                            className="voice-link-pill"
+                            target={isExternal ? '_blank' : undefined}
+                            rel={isExternal ? 'noopener noreferrer' : undefined}
+                            onClick={() => {
+                              stopSpeech();
+                              stopListening();
+                              setLiveAnnouncement(`Navegando a ${l.label}.`);
+                              if (!isExternal && !l.href.startsWith('mailto:')) {
+                                setOpen(false);
+                              }
+                            }}
+                          >
+                            {l.label}
+                          </a>
+                        );
+                      })}
                     </div>
                   )}
                 </div>
@@ -611,11 +628,28 @@ export default function AssistantWidget() {
                       <p>{m.text}</p>
                       {m.kind === 'bot' && m.links && (
                         <div className="bubble__links" role="group" aria-label="Enlaces sugeridos">
-                          {m.links.map((l) => (
-                            <a key={l.href} href={l.href} className="bubble__link">
-                              {l.label}
-                            </a>
-                          ))}
+                          {m.links.map((l) => {
+                            const isExternal = /^https?:\/\//i.test(l.href);
+                            return (
+                              <a
+                                key={l.href}
+                                href={l.href}
+                                className="bubble__link"
+                                target={isExternal ? '_blank' : undefined}
+                                rel={isExternal ? 'noopener noreferrer' : undefined}
+                                onClick={() => {
+                                  stopSpeech();
+                                  stopListening();
+                                  setLiveAnnouncement(`Navegando a ${l.label}.`);
+                                  if (!isExternal && !l.href.startsWith('mailto:')) {
+                                    setOpen(false);
+                                  }
+                                }}
+                              >
+                                {l.label}
+                              </a>
+                            );
+                          })}
                         </div>
                       )}
                     </motion.div>

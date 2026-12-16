@@ -38,22 +38,23 @@ export default function TramitesSearch() {
 
   return (
     <div className="search-section">
-      <div className="search-bar-wrapper">
-        <Search className="search-icon" size={20} />
+      <div className="search-bar-wrapper" role="search">
+        <Search className="search-icon" size={20} aria-hidden="true" />
         <input
-          type="text"
+          type="search"
           placeholder="¿Qué trámite deseas realizar? (Ej: Matrículas, Horarios…)"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           className="search-input"
-          aria-label="Buscar trámite"
+          aria-label="Buscar trámite estudiantil"
         />
       </div>
 
-      <div className="filter-tags">
+      <div className="filter-tags" role="group" aria-label="Filtrar trámites por categoría">
         {CATEGORIAS.map((cat) => (
           <button
             key={cat}
+            type="button"
             onClick={() => setActiveCategory(cat)}
             className={`filter-btn ${activeCategory === cat ? 'active' : ''}`}
             aria-pressed={activeCategory === cat}
@@ -62,6 +63,12 @@ export default function TramitesSearch() {
           </button>
         ))}
       </div>
+
+      <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {filteredTramites.length === 1
+          ? 'Mostrando 1 trámite disponible.'
+          : `Mostrando ${filteredTramites.length} trámites disponibles en la categoría ${activeCategory}.`}
+      </p>
 
       <div className="tramites-grid-animated">
         {filteredTramites.length > 0 ? (

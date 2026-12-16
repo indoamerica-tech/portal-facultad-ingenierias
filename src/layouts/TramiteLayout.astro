@@ -29,15 +29,18 @@ const { title, description, icon = 'file-text' } = Astro.props;
       <slot />
     </div>
     
-    <aside class="tramite-sidebar" data-animate>
+    <aside class="tramite-sidebar" data-animate aria-label="Ayuda y contacto de secretaría">
       <div class="help-box">
-        <h3>¿Necesitas ayuda?</h3>
+        <h2>¿Necesitas ayuda?</h2>
         <p>Contacta con secretaría de la facultad para más información sobre este proceso.</p>
         <ul class="contact-list">
           <li><Icon name="clock" size={16} /> Lunes a Viernes: 08:00 - 17:00</li>
-          <li><Icon name="map-pin" size={16} /> Secretaría, Campus Quito</li>
+          <li><Icon name="map-pin" size={16} /> Campus Quito (Machala y Sabanilla)</li>
+          <li><Icon name="phone" size={16} /> (02) 382 6970</li>
+          <li><Icon name="mail" size={16} /> <a href="mailto:ingenierias@uti.edu.ec">ingenierias@uti.edu.ec</a></li>
         </ul>
         <a href="/faq" class="btn btn-outline" style="width: 100%; margin-top: var(--space-4);">Ver Preguntas Frecuentes</a>
+        <a href="https://www.indoamerica.edu.ec/" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="width: 100%; margin-top: var(--space-2);">Normativa Legal Indoamérica</a>
       </div>
     </aside>
   </div>
@@ -119,7 +122,7 @@ const { title, description, icon = 'file-text' } = Astro.props;
     top: 100px;
   }
 
-  .help-box h3 {
+  .help-box h2 {
     margin-bottom: var(--space-2);
     font-size: var(--text-lg);
   }
